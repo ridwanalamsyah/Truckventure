@@ -282,8 +282,10 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ProofModal({ url, onClose }: { url: string; onClose: () => void }) {
-  const isPdf = url.startsWith("data:application/pdf") || url.toLowerCase().endsWith(".pdf");
+export function ProofModal({ url: stored, onClose }: { url: string; onClose: () => void }) {
+  const isPdf = stored.startsWith("data:application/pdf") || stored.toLowerCase().endsWith(".pdf");
+  // Receipts in private storage open through a short-lived signed link
+  const url = stored.startsWith("storage:") ? `/api/admin/proof?ref=${encodeURIComponent(stored)}` : stored;
   return (
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(22,26,24,0.55)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6"

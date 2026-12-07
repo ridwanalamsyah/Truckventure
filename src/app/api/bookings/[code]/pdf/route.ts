@@ -18,7 +18,7 @@ export async function GET(
   const langParam = req.nextUrl.searchParams.get("lang");
   const locale: Locale = langParam === "en" ? "en" : "id";
 
-  const db = readDb();
+  const db = await readDb();
   const booking = db.bookings.find((b) => b.booking_code.toUpperCase() === code.toUpperCase());
 
   if (!booking) {

@@ -2,8 +2,8 @@ import React from "react";
 import Script from "next/script";
 import { readDb } from "@/lib/store";
 
-export function TrackingScripts() {
-  const { site_settings } = readDb();
+export async function TrackingScripts() {
+  const { site_settings } = await readDb();
   const { meta_pixel_id, tiktok_pixel_id, ga4_id } = site_settings;
 
   return (

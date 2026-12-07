@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Masukkan Kode Booking dan 4 digit akhir No. WA." }, { status: 400 });
   }
 
-  const db = readDb();
+  const db = await readDb();
   const booking = db.bookings.find(
     (b) => b.booking_code.toUpperCase() === code && phoneMatchesLast4(b.customer_phone, last4)
   );

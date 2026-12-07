@@ -1,7 +1,5 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import crypto from "node:crypto";
+import { backend } from "./persistence";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
 import { phoneMatchesLast4, randomToken } from "./security";
@@ -35,16 +33,6 @@ const ACTIVE_HOLD_STATUSES: BookingStatus[] = [
 ];
 
 const HOLD_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
-
-function getDbFilePath(): string {
-  if (process.env.TRUCKVENTURE_DB_PATH) {
-    return process.env.TRUCKVENTURE_DB_PATH;
-  }
-  if (process.env.VERCEL === "1") {
-    return path.join(os.tmpdir(), "truckventure-db.json");
-  }
-  return path.join(process.cwd(), ".data", "truckventure-db.json");
-}
 
 // In-process serialized lock so concurrent booking requests cannot race
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -100,48 +88,61 @@ export function publicSettings(settings: SiteSettings): SiteSettings {
   return rest;
 }
 
-export function readDb(): DatabaseState {
-  const filePath = getDbFilePath();
-  if (!fs.existsSync(filePath)) {
+/** Brings an older or partial snapshot up to the current shape. Returns true if it changed. */
+function hydrate(parsed: Partial<DatabaseState> | null): { state: DatabaseState; changed: boolean } {
+  if (!parsed) {
     const initial = createInitialSeed();
     ensureSecrets(initial);
-    writeDb(initial);
-    return initial;
+    return { state: initial, changed: true };
   }
-  const raw = fs.readFileSync(filePath, "utf-8");
-  const parsed = JSON.parse(raw) as Partial<DatabaseState>;
-
-  // Seamless migration for Phase 1 local JSON files -> Phase 2 collections
+  // Seamless migration for Phase 1 snapshots -> Phase 2 collections
   if (!parsed.referral_partners || !parsed.gift_vouchers || !parsed.reviews || !parsed.field_notes) {
     const seed = createInitialSeed();
     const hydrated: DatabaseState = {
       ...(seed as DatabaseState),
       ...(parsed as DatabaseState),
-      site_settings: {
-        ...seed.site_settings,
-        ...(parsed.site_settings ?? {}),
-      },
+      site_settings: { ...seed.site_settings, ...(parsed.site_settings ?? {}) },
       referral_partners: parsed.referral_partners ?? seed.referral_partners,
       gift_vouchers: parsed.gift_vouchers ?? seed.gift_vouchers,
       reviews: parsed.reviews ?? seed.reviews,
       field_notes: parsed.field_notes ?? seed.field_notes,
     };
     ensureSecrets(hydrated);
-    writeDb(hydrated);
-    return hydrated;
+    return { state: hydrated, changed: true };
   }
   const state = parsed as DatabaseState;
-  if (ensureSecrets(state)) writeDb(state);
-  return state;
+  return { state, changed: ensureSecrets(state) };
 }
 
-export function writeDb(state: DatabaseState): void {
-  const filePath = getDbFilePath();
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+/**
+ * Runs `fn` against the latest state and saves it. In Supabase mode the save is a
+ * compare-and-swap: if another instance wrote in between, the work is redone on fresh data,
+ * so availability checks inside `fn` always see every other booking.
+ */
+async function transact<T>(fn: (state: DatabaseState) => T, shouldSave: (result: T) => boolean = () => true): Promise<T> {
+  return withLock(async () => {
+    const store = backend();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const snap = await store.load();
+      const { state, changed } = hydrate(snap.state);
+      const result = fn(state);
+      if (!changed && !shouldSave(result)) return result;
+      if (await store.save(state, snap.version)) return result;
+      await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+    }
+    throw new Error("Sistem sedang sibuk. Coba lagi sebentar.");
+  });
+}
+
+export async function readDb(): Promise<DatabaseState> {
+  const store = backend();
+  const snap = await store.load();
+  const { state, changed } = hydrate(snap.state);
+  if (changed) {
+    // Persist migrations once; if someone else wrote first, theirs already has them
+    await withLock(() => store.save(state, snap.version)).catch(() => false);
   }
-  fs.writeFileSync(filePath, JSON.stringify(state, null, 2), "utf-8");
+  return state;
 }
 
 export function expireOverdueHoldsInState(state: DatabaseState, now: Date = new Date()): number {
@@ -160,14 +161,10 @@ export function expireOverdueHoldsInState(state: DatabaseState, now: Date = new 
 }
 
 export async function expireOverdueHolds(now: Date = new Date()): Promise<number> {
-  return withLock(() => {
-    const state = readDb();
-    const expired = expireOverdueHoldsInState(state, now);
-    if (expired > 0) {
-      writeDb(state);
-    }
-    return expired;
-  });
+  return transact(
+    (state) => expireOverdueHoldsInState(state, now),
+    (expired) => expired > 0
+  );
 }
 
 /** Last calendar day a booking occupies its vehicle. */
@@ -385,15 +382,13 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
   booking: Booking;
   due_now: number;
 }> {
-  return withLock(() => {
+  return transact((state) => {
     const now = input.now ?? new Date();
     // Trips are dated in Bandung time (WIB, UTC+7); no bookings for a day that has passed
     const todayWib = new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (input.trip_date < todayWib) {
       throw new Error("Tanggal trip sudah lewat. Pilih tanggal lain.");
     }
-    const state = readDb();
-
     // 1. Always auto-expire overdue holds before checking availability
     expireOverdueHoldsInState(state, now);
 
@@ -545,7 +540,6 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
       completed_at: null,
     });
 
-    writeDb(state);
     return { booking, due_now: dueNow };
   });
 }
@@ -558,8 +552,7 @@ export async function attachPaymentProof(params: {
   proof_image_url: string;
   notes?: string;
 }): Promise<Booking> {
-  return withLock(() => {
-    const state = readDb();
+  return transact((state) => {
     expireOverdueHoldsInState(state);
     const booking = state.bookings.find(
       (b) => b.booking_code.toUpperCase() === params.booking_code.toUpperCase()
@@ -586,7 +579,6 @@ export async function attachPaymentProof(params: {
     booking.status = "waiting_verification";
     booking.hold_expires_at = null;
 
-    writeDb(state);
     return booking;
   });
 }
@@ -595,8 +587,7 @@ export async function mutateDb<T>(
   mutator: (state: DatabaseState) => T,
   audit?: Omit<AuditLog, "id" | "created_at">
 ): Promise<T> {
-  return withLock(() => {
-    const state = readDb();
+  return transact((state) => {
     expireOverdueHoldsInState(state);
     const result = mutator(state);
     if (audit) {
@@ -606,7 +597,6 @@ export async function mutateDb<T>(
         created_at: new Date().toISOString(),
       });
     }
-    writeDb(state);
     return result;
   });
 }

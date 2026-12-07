@@ -17,7 +17,11 @@ import {
   tooMany,
   verifyPin,
 } from "@/lib/security";
+import { DEMO_PINS } from "@/lib/seed";
 import type { UserProfile } from "@/lib/types";
+
+/** Failed logins per account (stored, so every instance sees them) before a cool-down. */
+const ACCOUNT_LOCK_AFTER = 10;
 
 const LOGIN_LIMIT = 6; // attempts
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -44,16 +48,48 @@ export async function POST(req: NextRequest) {
   if (!perAccount.ok) return tooMany(perAccount.retryAfterSec);
   if (!perIp.ok) return tooMany(perIp.retryAfterSec);
 
-  const db = readDb();
+  const db = await readDb();
+  const now = Date.now();
+  const failures = db.login_failures?.[email];
+  if (failures && failures.count >= ACCOUNT_LOCK_AFTER && now - failures.first_at < LOGIN_WINDOW_MS) {
+    return tooMany(Math.ceil((failures.first_at + LOGIN_WINDOW_MS - now) / 1000));
+  }
   const user = db.users_profiles.find((u) => u.email.toLowerCase() === email);
 
   if (!user || !verifyPin(user.pin, pin)) {
+    if (email) {
+      await mutateDb((state) => {
+        const map = (state.login_failures ??= {});
+        const prev = map[email];
+        map[email] =
+          prev && now - prev.first_at < LOGIN_WINDOW_MS
+            ? { count: prev.count + 1, first_at: prev.first_at }
+            : { count: 1, first_at: now };
+      }).catch(() => undefined);
+    }
     return NextResponse.json({ error: "Email atau PIN tidak cocok." }, { status: 401 });
   }
+
+  // The demo PINs are public (they are in the repository): never let them in on a live site
+  if (process.env.NODE_ENV === "production" && user.pin && !isHashedPin(user.pin) && DEMO_PINS.includes(user.pin)) {
+    return NextResponse.json(
+      {
+        error:
+          "PIN demo tidak berlaku di situs live. Isi TV_OWNER_PIN / TV_CS_PIN / TV_CREW_PIN di environment server, atau minta owner mengatur PIN baru.",
+      },
+      { status: 403 }
+    );
+  }
+
   resetRateLimit(`login:${ip}:${email}`);
+  if (failures) {
+    await mutateDb((state) => {
+      delete state.login_failures?.[email];
+    }).catch(() => undefined);
+  }
 
   const res = NextResponse.json({ user: userPayload(user) });
-  res.cookies.set(ADMIN_COOKIE, createSessionToken(user.id, user.role), sessionCookieOptions());
+  res.cookies.set(ADMIN_COOKIE, await createSessionToken(user.id, user.role), sessionCookieOptions());
   return res;
 }
 

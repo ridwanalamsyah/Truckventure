@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const db = readDb();
+  const db = await readDb();
   const format = req.nextUrl.searchParams.get("format");
 
   const rows = db.bookings.map((b) => {

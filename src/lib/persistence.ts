@@ -1,0 +1,136 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import type { DatabaseState } from "./types";
+
+/**
+ * Where the app's state lives.
+ *
+ * - With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, the whole state is one JSONB row
+ *   in `public.app_state` (see supabase/migrations/0004_app_state.sql). Every write is a
+ *   compare-and-swap on `version`, so two serverless instances can never both book the
+ *   same slot: the loser re-reads and re-checks.
+ * - Otherwise a JSON file (.data/ locally, /tmp on Vercel, which does not survive redeploys).
+ */
+
+export interface Snapshot {
+  state: DatabaseState | null;
+  version: number;
+}
+
+export interface Backend {
+  kind: "supabase" | "file";
+  load(): Promise<Snapshot>;
+  /** Writes if the stored version is still `version`. Returns false on a conflict. */
+  save(state: DatabaseState, version: number): Promise<boolean>;
+}
+
+function supabaseEnv() {
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  return url && key ? { url, key } : null;
+}
+
+export function remoteStorageEnabled(): boolean {
+  return supabaseEnv() !== null;
+}
+
+function headers(key: string, extra: Record<string, string> = {}) {
+  return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...extra };
+}
+
+const supabaseBackend = (url: string, key: string): Backend => ({
+  kind: "supabase",
+  async load() {
+    const res = await fetch(`${url}/rest/v1/app_state?id=eq.1&select=state,version`, {
+      headers: headers(key),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Database tidak bisa dibaca (${res.status}).`);
+    const rows = (await res.json()) as { state: DatabaseState; version: number }[];
+    return rows[0] ? { state: rows[0].state, version: rows[0].version } : { state: null, version: 0 };
+  },
+  async save(state, version) {
+    const body = JSON.stringify({ state, version: version + 1, updated_at: new Date().toISOString() });
+    if (version === 0) {
+      // First write: insert the row, or lose the race to whoever inserted it first
+      const res = await fetch(`${url}/rest/v1/app_state?on_conflict=id`, {
+        method: "POST",
+        headers: headers(key, { Prefer: "resolution=ignore-duplicates,return=representation" }),
+        body: JSON.stringify({ id: 1, ...JSON.parse(body) }),
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(`Database tidak bisa ditulis (${res.status}).`);
+      return ((await res.json()) as unknown[]).length === 1;
+    }
+    const res = await fetch(`${url}/rest/v1/app_state?id=eq.1&version=eq.${version}`, {
+      method: "PATCH",
+      headers: headers(key, { Prefer: "return=representation" }),
+      body,
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Database tidak bisa ditulis (${res.status}).`);
+    return ((await res.json()) as unknown[]).length === 1;
+  },
+});
+
+function filePath(): string {
+  if (process.env.TRUCKVENTURE_DB_PATH) return process.env.TRUCKVENTURE_DB_PATH;
+  if (process.env.VERCEL === "1") return path.join(os.tmpdir(), "truckventure-db.json");
+  return path.join(process.cwd(), ".data", "truckventure-db.json");
+}
+
+const fileBackend: Backend = {
+  kind: "file",
+  async load() {
+    const p = filePath();
+    if (!fs.existsSync(p)) return { state: null, version: 0 };
+    return { state: JSON.parse(fs.readFileSync(p, "utf-8")) as DatabaseState, version: 1 };
+  },
+  async save(state) {
+    // A single process holds the in-memory lock, so a file write never conflicts
+    const p = filePath();
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, JSON.stringify(state, null, 2), "utf-8");
+    return true;
+  },
+};
+
+export function backend(): Backend {
+  const env = supabaseEnv();
+  return env ? supabaseBackend(env.url, env.key) : fileBackend;
+}
+
+/* ---------- Payment proofs in Supabase Storage (private bucket) ---------- */
+
+export const PROOF_BUCKET = "payment-proofs";
+export const STORAGE_PREFIX = "storage:";
+
+/** Uploads a receipt and returns a `storage:<path>` reference, or null without Supabase. */
+export async function uploadProof(name: string, data: Buffer, mime: string): Promise<string | null> {
+  const env = supabaseEnv();
+  if (!env) return null;
+  const res = await fetch(`${env.url}/storage/v1/object/${PROOF_BUCKET}/${name}`, {
+    method: "POST",
+    headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, "Content-Type": mime, "x-upsert": "false" },
+    body: new Uint8Array(data),
+  });
+  if (!res.ok) throw new Error("Bukti transfer gagal disimpan. Coba lagi.");
+  return `${STORAGE_PREFIX}${name}`;
+}
+
+/** Short-lived link so staff can open a private receipt. */
+export async function signedProofUrl(ref: string): Promise<string | null> {
+  const env = supabaseEnv();
+  if (!env || !ref.startsWith(STORAGE_PREFIX)) return null;
+  const name = ref.slice(STORAGE_PREFIX.length);
+  if (!/^[\w.-]+$/.test(name)) return null;
+  const res = await fetch(`${env.url}/storage/v1/object/sign/${PROOF_BUCKET}/${name}`, {
+    method: "POST",
+    headers: headers(env.key),
+    body: JSON.stringify({ expiresIn: 300 }),
+  });
+  if (!res.ok) return null;
+  const { signedURL } = (await res.json()) as { signedURL?: string };
+  return signedURL ? `${env.url}/storage/v1${signedURL}` : null;
+}

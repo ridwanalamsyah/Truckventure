@@ -333,4 +333,6 @@ export interface DatabaseState {
   field_notes: FieldNote[];
   /** Server-only values; never sent to the browser. */
   secrets?: { session_secret: string };
+  /** Failed staff logins per email, shared by every server instance. */
+  login_failures?: Record<string, { count: number; first_at: number }>;
 }

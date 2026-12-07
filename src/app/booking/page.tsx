@@ -10,7 +10,7 @@ export default async function BookingPage({
   searchParams: Promise<{ pkg?: string; ref?: string }>;
 }) {
   await expireOverdueHolds();
-  const db = readDb();
+  const db = await readDb();
   const params = await searchParams;
 
   return (

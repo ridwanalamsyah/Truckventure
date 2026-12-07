@@ -24,7 +24,7 @@ export default async function ManifestPage({ searchParams }: { searchParams: Pro
 
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : todayWib();
-  const db = readDb();
+  const db = await readDb();
 
   // A camp that started yesterday is still on the road today
   const trips = db.bookings

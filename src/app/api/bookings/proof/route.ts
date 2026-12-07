@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { attachPaymentProof, readDb } from "@/lib/store";
+import { uploadProof } from "@/lib/persistence";
 import { clientIp, phoneMatchesLast4, randomToken, rateLimit, sniffProofType, tooMany } from "@/lib/security";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check ownership before anything is written
-    const booking = readDb().bookings.find((b) => b.booking_code.toUpperCase() === bookingCode);
+    const booking = (await readDb()).bookings.find((b) => b.booking_code.toUpperCase() === bookingCode);
     if (!booking || !phoneMatchesLast4(booking.customer_phone, last4)) {
       return NextResponse.json({ error: "Kode booking atau 4 digit nomor WA tidak cocok." }, { status: 403 });
     }
@@ -49,12 +50,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Format file harus JPG, PNG, WEBP, HEIC, atau PDF." }, { status: 400 });
     }
 
-    let proofUrl: string;
-    if (process.env.VERCEL === "1") {
+    const fileName = `proof-${randomToken(12)}${kind.ext}`;
+    // Supabase Storage (private bucket) when configured
+    let proofUrl = await uploadProof(fileName, buffer, kind.mime);
+    if (!proofUrl && process.env.VERCEL === "1") {
       // Serverless disk is not kept between requests: store the receipt inline with the payment
       proofUrl = `data:${kind.mime};base64,${buffer.toString("base64")}`;
-    } else {
-      const fileName = `proof-${randomToken(12)}${kind.ext}`;
+    } else if (!proofUrl) {
       const uploadDir = path.join(process.cwd(), "public", "uploads");
       fs.mkdirSync(uploadDir, { recursive: true });
       fs.writeFileSync(path.join(uploadDir, fileName), buffer);

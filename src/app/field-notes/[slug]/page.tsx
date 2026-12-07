@@ -11,7 +11,7 @@ export default async function FieldNoteDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = readDb();
+  const db = await readDb();
   const note = db.field_notes.find((n) => n.slug === slug && n.is_published);
   if (!note) notFound();
 

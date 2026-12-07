@@ -10,8 +10,8 @@ export const metadata = {
     "Catatan lapangan, panduan overland 4x4 pemula, tips camping 1.425 MDPL, dan rekomendasi rute dataran tinggi Bandung.",
 };
 
-export default function FieldNotesPage() {
-  const db = readDb();
+export default async function FieldNotesPage() {
+  const db = await readDb();
   const notes = db.field_notes.filter((n) => n.is_published);
   return <FieldNotesListClient notes={notes} />;
 }

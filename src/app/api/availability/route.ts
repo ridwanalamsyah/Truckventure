@@ -4,7 +4,7 @@ import { isWeekendOrHighSeason } from "@/lib/i18n";
 
 export async function GET(req: NextRequest) {
   await expireOverdueHolds();
-  const db = readDb();
+  const db = await readDb();
   const date = req.nextUrl.searchParams.get("date");
   const month = req.nextUrl.searchParams.get("month");
   // Optional package (id or slug): a 2-day camp needs the vehicle free on both days

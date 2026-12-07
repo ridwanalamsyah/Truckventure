@@ -9,6 +9,6 @@ export const metadata: Metadata = {
   description: "White Toyota Hilux Double Cab dan Petrol-Blue Suzuki Jimny milik sendiri, dirawat dan dicek sebelum setiap trip.",
 };
 
-export default function Page() {
-  return <ArmadaPage vehicles={readDb().vehicles} />;
+export default async function Page() {
+  return <ArmadaPage vehicles={(await readDb()).vehicles} />;
 }

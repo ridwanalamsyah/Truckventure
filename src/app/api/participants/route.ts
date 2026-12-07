@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   await expireOverdueHolds();
   const token = (req.nextUrl.searchParams.get("token") || "").trim();
-  const db = readDb();
+  const db = await readDb();
   const b = find(db, token);
   if (!b) return NextResponse.json({ error: "Link tidak ditemukan atau sudah tidak berlaku." }, { status: 404 });
   return NextResponse.json(summary(db, b));

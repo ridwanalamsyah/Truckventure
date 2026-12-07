@@ -114,7 +114,7 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
     const expiredCount = await expireOverdueHolds(tExpired);
     expect(expiredCount).toBe(1);
 
-    const dbAfter = readDb();
+    const dbAfter = (await readDb());
     const expiredBooking = dbAfter.bookings.find((b) => b.id === first.booking.id);
     expect(expiredBooking?.status).toBe("expired");
 
@@ -283,7 +283,7 @@ describe("Guest list", () => {
       expect(() => cleanParticipantInput({ name: "x" })).toThrow();
     });
 
-    const saved = readDb().bookings.find((x) => x.id === booking.id)!;
+    const saved = (await readDb()).bookings.find((x) => x.id === booking.id)!;
     expect(saved.participants?.map((p) => p.name)).toEqual(["Rina Saputri", "Dewi Lestari"]);
     expect(saved.participants?.[1].notes).toBe("alergi kacang");
   });
@@ -302,19 +302,19 @@ describe("RBAC Permissions & Session Token Security", () => {
     expect(canAccessCrewOps("crew")).toBe(true);
   });
 
-  it("signs and verifies session tokens and rejects tampered tokens", () => {
-    const token = createSessionToken("usr-crew-01", "crew");
-    const parsed = verifySessionToken(token);
+  it("signs and verifies session tokens and rejects tampered tokens", async () => {
+    const token = await createSessionToken("usr-crew-01", "crew");
+    const parsed = await verifySessionToken(token);
     expect(parsed).toEqual({ userId: "usr-crew-01", role: "crew" });
 
     const tampered = `${token.split(".")[0]}.deadbeef`;
-    expect(verifySessionToken(tampered)).toBeNull();
+    expect(await verifySessionToken(tampered)).toBeNull();
   });
 });
 
 describe("Invoice & E-Ticket PDF Generator", () => {
   it("renders valid PDF buffers in both ID and EN locales", async () => {
-    const db = readDb();
+    const db = await readDb();
     const booking = db.bookings[0];
     const pkg = db.packages.find((p) => p.id === booking.package_id)!;
     const vehicle = db.vehicles.find((v) => v.id === booking.vehicle_id)!;
@@ -386,8 +386,8 @@ describe("Phase 2 Scale-Up: Referral Commission, Gift Voucher & ICS Calendar Syn
     ).rejects.toThrow(/sudah digunakan|belum aktif/i);
   });
 
-  it("generates valid RFC 5545 Google Calendar (.ics) feed", () => {
-    const db = readDb();
+  it("generates valid RFC 5545 Google Calendar (.ics) feed", async () => {
+    const db = await readDb();
     const ics = generateIcsCalendarFeed({
       bookings: db.bookings,
       packages: db.packages,

@@ -12,31 +12,35 @@ export const SESSION_TTL_MS = 3 * 24 * 60 * 60 * 1000;
  * ADMIN_SESSION_SECRET from the environment when set (recommended on Vercel). Otherwise the
  * random secret this installation generated for itself on first run and keeps in its data file.
  */
-function getSecret(): string {
-  if (process.env.ADMIN_SESSION_SECRET) return process.env.ADMIN_SESSION_SECRET;
-  return readDb().secrets?.session_secret ?? "truckventure-dev-only";
+let cachedSecret: string | null = null;
+async function getSecret(): Promise<string> {
+  const env = process.env.ADMIN_SESSION_SECRET || "";
+  // Ignore a short or copied-from-the-example value: anyone could forge sessions with it
+  if (env.length >= 24 && env !== "truckventure-dev-secret-change-in-prod") return env;
+  if (!cachedSecret) cachedSecret = (await readDb()).secrets?.session_secret ?? null;
+  return cachedSecret ?? "truckventure-dev-only";
 }
 
-function sign(payload: string): string {
-  return crypto.createHmac("sha256", getSecret()).update(payload).digest("hex");
+async function sign(payload: string): Promise<string> {
+  return crypto.createHmac("sha256", await getSecret()).update(payload).digest("hex");
 }
 
-export function createSessionToken(userId: string, role: UserRole, now = Date.now()): string {
+export async function createSessionToken(userId: string, role: UserRole, now = Date.now()): Promise<string> {
   const payload = Buffer.from(JSON.stringify({ userId, role, iat: now, exp: now + SESSION_TTL_MS })).toString(
     "base64url"
   );
-  return `${payload}.${sign(payload)}`;
+  return `${payload}.${await sign(payload)}`;
 }
 
-export function verifySessionToken(
+export async function verifySessionToken(
   token: string | undefined,
   now = Date.now()
-): { userId: string; role: UserRole } | null {
+): Promise<{ userId: string; role: UserRole } | null> {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
-  if (!safeEqual(sign(payload), sig)) return null;
+  if (!safeEqual(await sign(payload), sig)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as {
       userId: string;
@@ -64,9 +68,9 @@ export function sessionCookieOptions(maxAgeSec = SESSION_TTL_MS / 1000) {
 export async function getCurrentAdminUser(): Promise<UserProfile | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE)?.value;
-  const session = verifySessionToken(token);
+  const session = await verifySessionToken(token);
   if (!session) return null;
-  const db = readDb();
+  const db = await readDb();
   const user = db.users_profiles.find((u) => u.id === session.userId) ?? null;
   // A role change takes effect immediately: the stored role wins over the one in the token
   return user;

@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (!code) {
     return NextResponse.json({ error: "Masukkan kode voucher." }, { status: 400 });
   }
-  const db = readDb();
+  const db = await readDb();
   const result = evaluateGiftVoucher(db, code);
   if (!result.valid || !result.voucher) {
     return NextResponse.json({ valid: false, error: result.error }, { status: 404 });
@@ -63,6 +63,6 @@ export async function POST(req: NextRequest) {
     return item;
   });
 
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({ voucher, settings: publicSettings(db.site_settings) }, { status: 201 });
 }

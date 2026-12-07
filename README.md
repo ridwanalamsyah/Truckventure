@@ -11,7 +11,7 @@ npm run dev
 
 Buka `http://localhost:3000`. Data tersimpan persisten di `.data/truckventure-db.json`.
 
-### Akun Demo Panel Admin (`/admin`)
+### Akun Demo Panel Admin (`/admin`, hanya untuk lokal)
 | Role | Email | PIN | Hak Akses |
 | :--- | :--- | :--- | :--- |
 | **Owner** | `owner@truckventure.id` | `1425` | Penuh + omzet, biaya trip, profit bersih, export CSV, audit log |
@@ -19,15 +19,26 @@ Buka `http://localhost:3000`. Data tersimpan persisten di `.data/truckventure-db
 | **Driver / Kru** | `crew@truckventure.id` | `4400` | Hanya jadwal trip, data tamu, kontak darurat & checklist pre-trip (tanpa angka keuangan) |
 
 ### Uji Cek Booking & E-Ticket PDF (`/cek-booking`)
-- Kode Booking: `TV-2026-041`
-- 4 Digit Akhir No. WA: `4455`
+Pakai kode booking dan 4 digit akhir nomor WA dari salah satu booking contoh di panel admin.
 
-## Migrasi ke Supabase PostgreSQL
+## Go-live di Vercel (wajib sebelum terima booking sungguhan)
 
-1. Jalankan kedua file migrasi di SQL Editor Supabase:
-   - `supabase/migrations/0001_initial_schema.sql` (15 tabel Fase 1 + *partial unique index* anti-*double-booking* + fungsi `expire_overdue_booking_holds()`)
-   - `supabase/migrations/0002_rls_policies.sql` (Row Level Security untuk `owner`, `admin_cs`, `crew`)
-2. Salin `.env.example` menjadi `.env.local` dan isi `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+Tanpa database, data di Vercel disimpan di `/tmp` dan **hilang** setiap redeploy / cold start.
+
+1. Buat project di [supabase.com](https://supabase.com) (region Singapore).
+2. Buka **SQL Editor**, jalankan isi `supabase/migrations/0004_app_state.sql` (tabel `app_state` + bucket privat `payment-proofs`).
+3. Di Vercel → Project → Settings → Environment Variables, isi:
+   | Nama | Isi |
+   | :--- | :--- |
+   | `SUPABASE_URL` | Project URL (Supabase → Settings → API) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key (rahasia, jangan dipakai di browser) |
+   | `ADMIN_SESSION_SECRET` | teks acak ≥ 32 karakter (`openssl rand -hex 32`) |
+   | `TV_OWNER_PIN`, `TV_CS_PIN`, `TV_CREW_PIN` | PIN awal 6–8 digit untuk ketiga akun staf |
+4. Redeploy. Login `/admin` memakai PIN dari langkah 3; PIN demo di atas ditolak di situs live.
+
+Cara kerjanya: seluruh data disimpan sebagai satu dokumen JSONB, dan setiap penulisan memakai *compare-and-swap* pada kolom `version`, jadi dua server yang menerima booking bersamaan tidak bisa sama-sama mengambil slot yang sama. Bukti transfer disimpan di bucket privat dan hanya bisa dibuka staf lewat link bertanda tangan 5 menit. Percobaan login yang gagal juga tercatat di database, jadi kuncinya berlaku di semua server.
+
+File `0001`–`0003` adalah skema relasional untuk tahap berikutnya dan belum dipakai aplikasi.
 
 ## Aset Brand & Foto Lapangan Asli
 

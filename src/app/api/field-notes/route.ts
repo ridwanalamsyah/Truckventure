@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readDb } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
-  const db = readDb();
+  const db = await readDb();
   const slug = req.nextUrl.searchParams.get("slug");
   const published = db.field_notes.filter((n) => n.is_published);
 

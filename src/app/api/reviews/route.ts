@@ -14,7 +14,7 @@ const ReviewSchema = z.object({
 });
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({
     reviews: db.reviews.filter((r) => r.status === "approved"),
   });

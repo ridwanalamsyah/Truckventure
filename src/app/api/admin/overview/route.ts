@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   await expireOverdueHolds();
-  const db = readDb();
+  const db = await readDb();
 
   // Crew role: strictly operational fields ONLY, zero financial figures
   if (user.role === "crew") {

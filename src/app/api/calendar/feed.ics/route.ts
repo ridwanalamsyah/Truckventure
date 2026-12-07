@@ -5,7 +5,7 @@ import { safeEqual } from "@/lib/security";
 
 export async function GET(req: NextRequest) {
   await expireOverdueHolds();
-  const db = readDb();
+  const db = await readDb();
 
   const token = (req.nextUrl.searchParams.get("token") || "").trim();
   const expectedToken = db.site_settings.calendar_feed_token ?? "";

@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   description: "Half-day, full-day, 2D1N camp dan custom expedition 4x4 privat di dataran tinggi Bandung. Mulai Rp 400K per orang.",
 };
 
-export default function Page() {
-  const db = readDb();
+export default async function Page() {
+  const db = await readDb();
   const packages = db.packages.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
   return <PaketPage packages={packages} />;
 }

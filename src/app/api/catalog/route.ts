@@ -3,7 +3,7 @@ import { expireOverdueHolds, readDb, publicSettings } from "@/lib/store";
 
 export async function GET() {
   await expireOverdueHolds();
-  const db = readDb();
+  const db = await readDb();
 
   return NextResponse.json({
     packages: db.packages.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order),

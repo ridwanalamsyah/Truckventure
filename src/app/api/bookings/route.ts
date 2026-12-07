@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { booking, due_now } = await createBookingAtomic(parsed.data);
-    const db = readDb();
+    const db = await readDb();
 
     return NextResponse.json(
       {

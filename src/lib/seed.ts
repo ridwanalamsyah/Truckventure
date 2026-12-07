@@ -1,4 +1,13 @@
-import { randomToken } from "./security";
+import { hashPin, randomToken } from "./security";
+
+/** The well-known demo PINs. In production they are refused (see the login route). */
+export const DEMO_PINS = ["1425", "2026", "4400"];
+
+/** PIN for a seeded staff account: from the environment when set, else the demo PIN. */
+function seedPin(envName: string, demo: string): string {
+  const fromEnv = (process.env[envName] || "").trim();
+  return fromEnv ? hashPin(fromEnv) : demo;
+}
 import type { ChecklistItem, DatabaseState } from "./types";
 
 export function defaultPreTripChecklist(): ChecklistItem[] {
@@ -33,7 +42,7 @@ export function createInitialSeed(): DatabaseState {
         full_name: "Ridwan Pratama",
         phone: "081220001100",
         email: "owner@truckventure.id",
-        pin: "1425",
+        pin: seedPin("TV_OWNER_PIN", "1425"),
       },
       {
         id: "usr-cs-01",
@@ -41,7 +50,7 @@ export function createInitialSeed(): DatabaseState {
         full_name: "Nadia Kusuma",
         phone: "081220001101",
         email: "cs@truckventure.id",
-        pin: "2026",
+        pin: seedPin("TV_CS_PIN", "2026"),
       },
       {
         id: "usr-crew-01",
@@ -49,7 +58,7 @@ export function createInitialSeed(): DatabaseState {
         full_name: "Kang Asep",
         phone: "081220001102",
         email: "crew@truckventure.id",
-        pin: "4400",
+        pin: seedPin("TV_CREW_PIN", "4400"),
       },
     ],
     vehicles: [
