@@ -31,7 +31,7 @@ export function SiteFooter() {
     <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]">
       <HighlandScene
         locale={locale}
-        renderContent={(picker) => (
+        renderContent={() => (
           <div className="tv-container grid grid-cols-2 gap-x-6 gap-y-10 pt-14 md:grid-cols-12 md:gap-10 md:pt-20">
             <div className="col-span-2 md:col-span-5">
               <img
@@ -44,7 +44,7 @@ export function SiteFooter() {
               <p className="tv-body mt-5 max-w-[38ch] text-[14px]">
                 {t.footer.about}
               </p>
-              {picker}
+              
             </div>
 
             <FooterCol title={t.footer.explore} items={explore} />

@@ -1,14 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { FLEET_IMAGES } from "@/lib/media";
 
 /**
- * Footer landscape: halftone ridges of the Bandung highlands with a drivable fleet.
- * Picking a vehicle sends the current one off to the right and drives the new one in
- * from the left; the ridges drift with it (parallax). No canvas, no libraries.
+ * Footer landscape: halftone ridges of the Bandung highlands. When it scrolls into view the
+ * Hilux and Jimny roll in from the left as a convoy and park; the ridges drift with them.
  */
 
 type CarId = "hilux" | "jimny";
@@ -68,129 +65,96 @@ function pine(x: number, y: number, h: number) {
 
 // ---------- copy ----------
 const COPY = {
-  id: {
-    pick: "Pilih unit",
-    hilux: { name: "Hilux 4×4", line: "Kabin lega, kanopi kanvas, sampai 6 tamu." },
-    jimny: { name: "Jimny 4×4", line: "Lincah di jalur sempit, sampai 4 tamu." },
-    book: "Pesan unit ini",
-    sceneLabel: "Ilustrasi dataran tinggi Bandung dengan armada Truckventure",
-  },
-  en: {
-    pick: "Pick a ride",
-    hilux: { name: "Hilux 4×4", line: "Roomy cabin, canvas canopy, up to 6 guests." },
-    jimny: { name: "Jimny 4×4", line: "Nimble on narrow tracks, up to 4 guests." },
-    book: "Book this one",
-    sceneLabel: "Illustration of the Bandung highlands with the Truckventure fleet",
-  },
+  id: { sceneLabel: "Ilustrasi dataran tinggi Bandung dengan Hilux dan Jimny Truckventure" },
+  en: { sceneLabel: "Illustration of the Bandung highlands with the Truckventure Hilux and Jimny" },
 } as const;
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeIn = (t: number) => t * t * t;
 
 export function HighlandScene({
   locale,
   renderContent,
 }: {
   locale: "id" | "en";
-  renderContent: (picker: React.ReactNode) => React.ReactNode;
+  renderContent: () => React.ReactNode;
 }) {
   const c = COPY[locale];
-  const [active, setActive] = useState<CarId>("hilux");
-  const [arrived, setArrived] = useState(false);
-
   const stageRef = useRef<HTMLDivElement>(null);
   const carRefs = useRef<Record<CarId, HTMLDivElement | null>>({ hilux: null, jimny: null });
   const layerRefs = useRef<(SVGGElement | null)[]>([]);
-  const pos = useRef<Record<CarId, number | null>>({ hilux: null, jimny: null }); // null = off stage
-  const parked = useRef<CarId | null>(null);
-  const token = useRef(0);
+  const lead = useRef(0); // x of the lead car, drives the parallax
   const pointer = useRef(0);
   const started = useRef(false);
+  const done = useRef(false);
 
   const reduced = () =>
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const metrics = useCallback(() => {
+  // Parked convoy: Hilux in front, Jimny right behind it.
+  const layout = useCallback(() => {
     const W = stageRef.current?.clientWidth ?? 1200;
-    const el = carRefs.current;
-    const w = (id: CarId) => el[id]?.offsetWidth ?? 280;
-    const park = (id: CarId) => (W < 640 ? W / 2 - w(id) / 2 : W * 0.6 - w(id) / 2);
-    return { W, w, park };
+    const wh = carRefs.current.hilux?.offsetWidth ?? 250;
+    const wj = carRefs.current.jimny?.offsetWidth ?? 180;
+    const gap = Math.max(14, W * 0.02);
+    const total = wj + gap + wh;
+    const start = W < 640 ? (W - total) / 2 : W * 0.68 - total;
+    return { W, wh, wj, jimny: start, hilux: start + wj + gap };
   }, []);
 
-  const paint = useCallback((id: CarId, x: number | null, driving: boolean) => {
+  const paint = useCallback((id: CarId, x: number, driving: boolean) => {
     const el = carRefs.current[id];
     if (!el) return;
-    pos.current[id] = x;
-    el.style.transform = `translate3d(${x === null ? -9999 : x}px,0,0)`;
-    el.style.visibility = x === null ? "hidden" : "visible";
+    el.style.transform = `translate3d(${x}px,0,0)`;
+    el.style.visibility = "visible";
     el.dataset.driving = driving ? "true" : "false";
   }, []);
 
-  const paintRidges = useCallback((carX: number) => {
-    const { W } = metrics();
-    const p = carX / Math.max(1, W); // -0.3 … 1.3
+  const paintRidges = useCallback(() => {
+    const W = stageRef.current?.clientWidth ?? 1200;
+    const p = lead.current / Math.max(1, W);
     const depth = [6, 16, 30];
     layerRefs.current.forEach((g, i) => {
       if (!g) return;
       const dx = -p * depth[i] + pointer.current * depth[i] * 0.6;
       g.setAttribute("transform", `translate(${dx.toFixed(2)} 0)`);
     });
-  }, [metrics]);
+  }, []);
 
-  const tween = useCallback(
-    (id: CarId, from: number, to: number, ms: number, ease: (t: number) => number, my: number) =>
-      new Promise<boolean>((resolve) => {
-        const t0 = performance.now();
-        const step = (now: number) => {
-          if (my !== token.current) return resolve(false);
-          const k = Math.min(1, (now - t0) / ms);
-          const x = from + (to - from) * ease(k);
-          paint(id, x, k < 1);
-          paintRidges(x);
-          if (k < 1) requestAnimationFrame(step);
-          else resolve(true);
-        };
-        requestAnimationFrame(step);
-      }),
-    [paint, paintRidges]
-  );
+  const parkAll = useCallback(() => {
+    const L = layout();
+    paint("jimny", L.jimny, false);
+    paint("hilux", L.hilux, false);
+    lead.current = L.hilux;
+    paintRidges();
+  }, [layout, paint, paintRidges]);
 
-  const drive = useCallback(
-    async (next: CarId) => {
-      const my = ++token.current;
-      setArrived(false);
-      const { W, w, park } = metrics();
+  const driveIn = useCallback(() => {
+    if (reduced()) {
+      parkAll();
+      done.current = true;
+      return;
+    }
+    const L = layout();
+    const from = { hilux: -L.wh - 40, jimny: -L.wh - L.wj - 120 };
+    const t0 = performance.now();
+    const ms = 2300;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = easeOut(k);
+      // Jimny trails slightly, so the pair reads as a convoy
+      const kj = easeOut(Math.min(1, Math.max(0, (now - t0 - 160) / (ms - 160))));
+      const xh = from.hilux + (L.hilux - from.hilux) * e;
+      const xj = from.jimny + (L.jimny - from.jimny) * kj;
+      paint("hilux", xh, k < 1);
+      paint("jimny", xj, kj < 1);
+      lead.current = xh;
+      paintRidges();
+      if (k < 1 || kj < 1) requestAnimationFrame(step);
+      else done.current = true;
+    };
+    requestAnimationFrame(step);
+  }, [layout, paint, paintRidges, parkAll]);
 
-      if (reduced()) {
-        (Object.keys(carRefs.current) as CarId[]).forEach((id) => paint(id, id === next ? park(id) : null, false));
-        parked.current = next;
-        paintRidges(park(next));
-        setArrived(true);
-        return;
-      }
-
-      // Whoever is on stage drives off to the right first.
-      const others = (Object.keys(carRefs.current) as CarId[]).filter((id) => pos.current[id] !== null);
-      await Promise.all(
-        others.map(async (id) => {
-          const from = pos.current[id] ?? 0;
-          const ok = await tween(id, from, W + 40, Math.max(450, ((W + 40 - from) / W) * 1100), easeIn, my);
-          if (ok) paint(id, null, false);
-        })
-      );
-      if (my !== token.current) return;
-
-      const target = park(next);
-      const ok = await tween(next, -w(next) - 30, target, 1900, easeOut, my);
-      if (!ok) return;
-      parked.current = next;
-      setArrived(true);
-    },
-    [metrics, paint, paintRidges, tween]
-  );
-
-  // First drive when the scene scrolls into view
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -198,80 +162,26 @@ export function HighlandScene({
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !started.current) {
           started.current = true;
-          drive("hilux");
+          driveIn();
         }
       },
       { threshold: 0.35 }
     );
     io.observe(stage);
-    return () => io.disconnect();
-  }, [drive]);
-
-  // Keep the parked car in place on resize
-  useEffect(() => {
-    const onResize = () => {
-      const id = parked.current;
-      if (!id || pos.current[id] === null) return;
-      const { park } = metrics();
-      paint(id, park(id), false);
-      paintRidges(park(id));
-    };
+    const onResize = () => done.current && parkAll();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [metrics, paint, paintRidges]);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [driveIn, parkAll]);
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || reduced()) return;
     const r = e.currentTarget.getBoundingClientRect();
     pointer.current = ((e.clientX - r.left) / r.width - 0.5) * -1;
-    const id = parked.current;
-    paintRidges(id && pos.current[id] !== null ? (pos.current[id] as number) : 0);
+    paintRidges();
   };
-
-  const choose = (id: CarId) => {
-    setActive(id);
-    started.current = true;
-    drive(id);
-  };
-
-  const picker = (
-    <div className="mt-8">
-      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={c.pick}>
-        <span className="tv-label mr-1">{c.pick}</span>
-        {(["hilux", "jimny"] as CarId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={active === id}
-            onClick={() => choose(id)}
-            className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-[14px] transition-colors ${
-              active === id
-                ? "border-[var(--tv-ink)] bg-[var(--tv-ink)] text-[var(--tv-canvas)]"
-                : "border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] text-[var(--tv-ink)] hover:border-[var(--tv-ink)]"
-            }`}
-          >
-            {c[id].name}
-          </button>
-        ))}
-      </div>
-      <p
-        className={`mt-2 flex flex-wrap items-center gap-x-3 text-[14px] text-[var(--tv-ink-muted)] transition-opacity duration-500 ${
-          arrived ? "opacity-100" : "opacity-0"
-        }`}
-        aria-live="polite"
-      >
-        <span>{c[active].line}</span>
-        <Link
-          href="/booking"
-          className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-[var(--tv-ink)] underline decoration-[var(--tv-terracotta)] decoration-1 underline-offset-4"
-        >
-          {c.book}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </p>
-    </div>
-  );
 
   return (
     <div className="tv-highland" onPointerMove={onPointerMove}>
@@ -297,7 +207,7 @@ export function HighlandScene({
             </pattern>
           </defs>
 
-          <circle cx="1180" cy="150" r="16" fill="#C87A4B" className="max-md:hidden" />
+          <circle cx="1352" cy="196" r="15" fill="#C87A4B" className="max-md:hidden" />
 
           <g ref={(el) => { layerRefs.current[0] = el; }}>
             <path d={FAR} fill="url(#tv-dot-far)" />
@@ -313,7 +223,7 @@ export function HighlandScene({
             <rect x={-200} y={VB_H - 2} width={VB_W + 400} height={6} fill="#161A18" />
           </g>
         </svg>
-        <div className="relative">{renderContent(picker)}</div>
+        <div className="relative">{renderContent()}</div>
       </div>
 
       {/* Lane right under the text */}
