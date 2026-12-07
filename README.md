@@ -2,6 +2,8 @@
 
 Website *editorial quiet-luxury outdoor* bilingual (`ID` & `EN`), sistem booking privat 4x4 anti-*double-booking* (transfer manual + upload bukti + auto-hold 2 jam + Invoice & E-Ticket PDF), serta Panel Admin RBAC (`Owner`, `Admin CS`, `Driver/Kru`).
 
+Situs live: https://truckventure-overland.vercel.app (deploy otomatis dari branch `main`).
+
 ## Menjalankan Lokal (Mode Demo Persisten)
 
 ```bash
