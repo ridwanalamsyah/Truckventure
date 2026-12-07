@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { expireOverdueHolds, readDb } from "@/lib/store";
 import { generateIcsCalendarFeed } from "@/lib/ics";
+import { safeEqual } from "@/lib/security";
 
 export async function GET(req: NextRequest) {
   await expireOverdueHolds();
   const db = readDb();
 
   const token = (req.nextUrl.searchParams.get("token") || "").trim();
-  const expectedToken = db.site_settings.calendar_feed_token || "tv-cal-bandung-1425";
+  const expectedToken = db.site_settings.calendar_feed_token ?? "";
 
-  if (!token || token !== expectedToken) {
+  if (!token || !expectedToken || !safeEqual(token, expectedToken)) {
     return NextResponse.json({ error: "Invalid calendar feed token." }, { status: 401 });
   }
 

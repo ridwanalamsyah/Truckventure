@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { expireOverdueHolds, readDb } from "@/lib/store";
 import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
+import { getCurrentAdminUser } from "@/lib/auth";
+import { clientIp, phoneMatchesLast4, rateLimit, tooMany } from "@/lib/security";
 import type { Locale } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -23,10 +25,14 @@ export async function GET(
     return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
   }
 
-  // Require matching last 4 digits for public download (unless skipped by internal preview)
-  const digits = booking.customer_phone.replace(/\D/g, "");
-  if (last4 && !digits.endsWith(last4.replace(/\D/g, ""))) {
-    return NextResponse.json({ error: "Verifikasi nomor WA tidak cocok." }, { status: 403 });
+  // Guests prove ownership with the last 4 digits of their WhatsApp number; signed-in staff don't need to
+  const staff = await getCurrentAdminUser();
+  if (!staff) {
+    const limit = rateLimit(`pdf:${clientIp(req)}`, 20, 10 * 60 * 1000);
+    if (!limit.ok) return tooMany(limit.retryAfterSec);
+    if (!phoneMatchesLast4(booking.customer_phone, last4)) {
+      return NextResponse.json({ error: "Verifikasi nomor WA tidak cocok." }, { status: 403 });
+    }
   }
 
   const pkg = db.packages.find((p) => p.id === booking.package_id);

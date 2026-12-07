@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { canAccessFinance, canManageBookingsAndCms, getCurrentAdminUser } from "@/lib/auth";
+import { canAccessFinance, canManageBookingsAndCms, getCurrentAdminUser, publicUser } from "@/lib/auth";
+import { isHashedPin } from "@/lib/security";
 import { expireOverdueHolds, readDb } from "@/lib/store";
 
 export async function GET() {
@@ -31,7 +32,7 @@ export async function GET() {
       }));
 
     return NextResponse.json({
-      user: { id: user.id, role: user.role, full_name: user.full_name },
+      user: { id: user.id, role: user.role, full_name: user.full_name, needs_pin_change: !isHashedPin(user.pin) },
       bookings: crewBookings,
       packages: db.packages.map((p) => ({
         id: p.id,
@@ -46,7 +47,7 @@ export async function GET() {
         maps_url: db.site_settings.meeting_point_maps_url,
       },
       calendar_feed_url: `/api/calendar/feed.ics?token=${encodeURIComponent(
-        db.site_settings.calendar_feed_token || "tv-cal-bandung-1425"
+        db.site_settings.calendar_feed_token ?? ""
       )}&crew_id=${encodeURIComponent(user.id)}`,
     });
   }
@@ -71,7 +72,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    user: { id: user.id, role: user.role, full_name: user.full_name },
+    user: { id: user.id, role: user.role, full_name: user.full_name, needs_pin_change: !isHashedPin(user.pin) },
     bookings: db.bookings,
     booking_addons: db.booking_addons,
     payments: db.payments,
@@ -83,14 +84,14 @@ export async function GET() {
     promos: db.promos,
     waitlist_leads: db.waitlist_leads,
     corporate_inquiries: db.corporate_inquiries,
-    crew_members: db.users_profiles,
+    crew_members: db.users_profiles.map((u) => ({ ...publicUser(u), needs_pin_change: !isHashedPin(u.pin) })),
     settings: canManageBookingsAndCms(user.role) ? db.site_settings : null,
     referral_partners: referralStats,
     gift_vouchers: db.gift_vouchers,
     reviews: db.reviews,
     field_notes: db.field_notes,
     calendar_feed_url: `/api/calendar/feed.ics?token=${encodeURIComponent(
-      db.site_settings.calendar_feed_token || "tv-cal-bandung-1425"
+      db.site_settings.calendar_feed_token ?? ""
     )}`,
     // Financial profit & audit logs strictly for Owner
     finance: canAccessFinance(user.role)

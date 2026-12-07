@@ -122,6 +122,7 @@ export function PaymentStage({
         <div className="mt-5">
           <ProofUpload
             bookingCode={booking.booking_code}
+            last4={booking.customer_phone.replace(/\D/g, "").slice(-4)}
             amount={dueNow}
             submitLabel={t.booking.uploadProofBtn}
             onUploaded={(data) => {

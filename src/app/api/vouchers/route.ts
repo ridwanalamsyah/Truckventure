@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { evaluateGiftVoucher, mutateDb, readDb } from "@/lib/store";
+import { evaluateGiftVoucher, mutateDb, readDb, publicSettings } from "@/lib/store";
 
 const CreateVoucherSchema = z.object({
   buyer_name: z.string().min(2).max(120),
@@ -64,5 +64,5 @@ export async function POST(req: NextRequest) {
   });
 
   const db = readDb();
-  return NextResponse.json({ voucher, settings: db.site_settings }, { status: 201 });
+  return NextResponse.json({ voucher, settings: publicSettings(db.site_settings) }, { status: 201 });
 }

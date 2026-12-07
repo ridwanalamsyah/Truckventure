@@ -1,3 +1,4 @@
+import { randomToken } from "./security";
 import type { ChecklistItem, DatabaseState } from "./types";
 
 export function defaultPreTripChecklist(): ChecklistItem[] {
@@ -421,7 +422,7 @@ export function createInitialSeed(): DatabaseState {
       tiktok_pixel_id: "",
       ga4_id: "",
       dp_percentage: 30,
-      calendar_feed_token: "tv-cal-bandung-1425",
+      calendar_feed_token: randomToken(),
     },
     audit_logs: [
       {

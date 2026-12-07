@@ -1,5 +1,5 @@
 import React from "react";
-import { expireOverdueHolds, readDb } from "@/lib/store";
+import { expireOverdueHolds, readDb, publicSettings } from "@/lib/store";
 import { BookingWizard } from "@/components/BookingWizard";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function BookingPage({
       packages={db.packages.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order)}
       addons={db.addons.filter((a) => a.is_active)}
       vehicles={db.vehicles}
-      settings={db.site_settings}
+      settings={publicSettings(db.site_settings)}
       initialSlug={params.pkg}
       initialRef={params.ref}
     />

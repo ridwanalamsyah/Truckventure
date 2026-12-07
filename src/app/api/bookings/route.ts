@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientIp, rateLimit, tooMany } from "@/lib/security";
 import { z } from "zod";
-import { BookingConflictError, createBookingAtomic, readDb } from "@/lib/store";
+import { BookingConflictError, createBookingAtomic, readDb, publicSettings } from "@/lib/store";
 
 const CreateBookingSchema = z.object({
   package_id: z.string().min(1),
@@ -21,6 +22,9 @@ const CreateBookingSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  // Every booking holds a vehicle for 2 hours, so cap how many holds one address can open
+  const limit = rateLimit(`book:${clientIp(req)}`, 6, 30 * 60 * 1000);
+  if (!limit.ok) return tooMany(limit.retryAfterSec);
   try {
     const body = await req.json();
     const parsed = CreateBookingSchema.safeParse(body);
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
       {
         booking,
         due_now,
-        settings: db.site_settings,
+        settings: publicSettings(db.site_settings),
       },
       { status: 201 }
     );

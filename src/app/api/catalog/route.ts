@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { expireOverdueHolds, readDb } from "@/lib/store";
+import { expireOverdueHolds, readDb, publicSettings } from "@/lib/store";
 
 export async function GET() {
   await expireOverdueHolds();
@@ -9,6 +9,6 @@ export async function GET() {
     packages: db.packages.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order),
     addons: db.addons.filter((a) => a.is_active),
     vehicles: db.vehicles,
-    settings: db.site_settings,
+    settings: publicSettings(db.site_settings),
   });
 }

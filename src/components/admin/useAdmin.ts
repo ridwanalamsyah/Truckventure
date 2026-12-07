@@ -25,6 +25,8 @@ export interface AdminUser {
   id: string;
   role: UserRole;
   full_name: string;
+  /** Still on the seed's default PIN */
+  needs_pin_change?: boolean;
 }
 
 export interface OverviewData {
@@ -38,7 +40,7 @@ export interface OverviewData {
   promos?: Promo[];
   waitlist_leads?: WaitlistLead[];
   corporate_inquiries?: CorporateInquiry[];
-  crew_members?: { id: string; full_name: string; role: string }[];
+  crew_members?: { id: string; full_name: string; role: string; email?: string; needs_pin_change?: boolean }[];
   settings?: SiteSettings | null;
   meeting_point?: { name: string; maps_url: string };
   calendar_feed_url?: string;
@@ -115,6 +117,20 @@ export function useAdmin() {
         return (json as { error?: string }).error || "Login gagal.";
       }
       setLoading(true);
+      await refresh();
+      return null;
+    },
+    async changePin(payload: { current_pin: string; new_pin: string; user_id?: string }): Promise<string | null> {
+      const res = await fetch("/api/admin/auth", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        return (json as { error?: string }).error || "Gagal menyimpan PIN.";
+      }
+      showToast("PIN disimpan.");
       await refresh();
       return null;
     },

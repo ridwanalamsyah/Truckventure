@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { expireOverdueHolds, mutateDb, readDb } from "@/lib/store";
+import { clientIp, phoneMatchesLast4, rateLimit, tooMany } from "@/lib/security";
+import { expireOverdueHolds, mutateDb, readDb, publicSettings } from "@/lib/store";
 
-function phoneMatchesLast4(phone: string, last4: string): boolean {
-  const digits = phone.replace(/\D/g, "");
-  return digits.endsWith(last4.replace(/\D/g, "")) && last4.replace(/\D/g, "").length === 4;
-}
+const LOOKUP_LIMIT = 10;
+const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
+  const limit = rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
+  if (!limit.ok) return tooMany(limit.retryAfterSec);
   await expireOverdueHolds();
   const code = (req.nextUrl.searchParams.get("code") || "").trim().toUpperCase();
   const last4 = (req.nextUrl.searchParams.get("last4") || "").trim();
@@ -37,11 +38,13 @@ export async function GET(req: NextRequest) {
     crew: crew ? { full_name: crew.full_name, phone: crew.phone } : null,
     addons,
     payments,
-    settings: db.site_settings,
+    settings: publicSettings(db.site_settings),
   });
 }
 
 export async function POST(req: NextRequest) {
+  const limit = rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
+  if (!limit.ok) return tooMany(limit.retryAfterSec);
   try {
     const body = await req.json();
     const code = String(body.booking_code || "").trim().toUpperCase();

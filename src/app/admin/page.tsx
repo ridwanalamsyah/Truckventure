@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   Inbox,
+  KeyRound,
   LogOut,
   Megaphone,
   Settings2,
@@ -21,6 +22,7 @@ import { FleetTab } from "@/components/admin/FleetTab";
 import { CmsTab } from "@/components/admin/CmsTab";
 import { GrowthTab } from "@/components/admin/GrowthTab";
 import { FinanceTab } from "@/components/admin/FinanceTab";
+import { AccountPanel } from "@/components/admin/AccountPanel";
 import { formatIDR } from "@/lib/i18n";
 import type { UserRole } from "@/lib/types";
 
@@ -112,6 +114,7 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
   const role = data.user.role;
   const tabs = TABS.filter((t) => t.roles.includes(role));
   const [tab, setTab] = useState<AdminTab>(tabs[0].id);
+  const [account, setAccount] = useState(false);
 
   useEffect(() => {
     if (!tabs.some((t) => t.id === tab)) setTab(tabs[0].id);
@@ -120,8 +123,14 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
   const waiting = data.bookings.filter((b) => b.status === "waiting_verification").length;
   const badge = (id: AdminTab) => (id === "bookings" && waiting ? waiting : 0);
 
+  const openAccount = () => {
+    setAccount(true);
+    window.scrollTo({ top: 0 });
+  };
+
   const select = (id: AdminTab) => {
     setTab(id);
+    setAccount(false);
     window.scrollTo({ top: 0 });
   };
 
@@ -135,7 +144,7 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
           </Link>
           <nav className="mt-10 space-y-1" aria-label="Admin">
             {tabs.map((t) => {
-              const on = t.id === tab;
+              const on = t.id === tab && !account;
               const Icon = t.icon;
               return (
                 <button
@@ -167,6 +176,17 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
               <p className="truncate text-[14px] font-medium text-[var(--tv-ink)]">{data.user.full_name}</p>
               <p className="text-[12px] text-[var(--tv-ink-muted)]">{ROLE_LABEL[role]}</p>
             </div>
+            <button
+              type="button"
+              onClick={openAccount}
+              aria-current={account ? "page" : undefined}
+              className={`flex min-h-[44px] items-center gap-2 text-[13px] hover:text-[var(--tv-ink)] ${
+                account ? "font-medium text-[var(--tv-ink)]" : "text-[var(--tv-ink-muted)]"
+              }`}
+            >
+              <KeyRound className="h-4 w-4" strokeWidth={1.6} /> Akun & PIN
+              {data.user.needs_pin_change && <span className="h-2 w-2 rounded-full bg-[var(--tv-terracotta)]" aria-label="perlu diganti" />}
+            </button>
             <button type="button" onClick={actions.logout} className="flex min-h-[44px] items-center gap-2 text-[13px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]">
               <LogOut className="h-4 w-4" strokeWidth={1.6} /> Keluar
             </button>
@@ -185,6 +205,15 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
               <span className="block max-w-[8.5rem] truncate text-[13px] font-medium text-[var(--tv-ink)]">{data.user.full_name.split(" (")[0]}</span>
               <span className="block text-[11px] text-[var(--tv-ink-muted)]">{ROLE_LABEL[role]}</span>
             </span>
+            <button
+              type="button"
+              onClick={openAccount}
+              aria-label="Akun & PIN"
+              className="relative inline-flex h-11 w-11 items-center justify-center text-[var(--tv-ink-muted)]"
+            >
+              <KeyRound className="h-4 w-4" />
+              {data.user.needs_pin_change && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[var(--tv-terracotta)]" />}
+            </button>
             <button type="button" onClick={actions.logout} aria-label="Keluar" className="inline-flex h-11 w-11 items-center justify-center text-[var(--tv-ink-muted)]">
               <LogOut className="h-4 w-4" />
             </button>
@@ -192,13 +221,27 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
         </header>
 
         <main className={`mx-auto max-w-[68rem] px-4 pt-6 md:px-10 md:pb-16 md:pt-10 ${tabs.length > 1 ? "pb-28" : "pb-12"}`}>
-          {role !== "crew" && tab === "bookings" && <Overview data={data} />}
-          {tab === "bookings" && <BookingsTab data={data} actions={actions} />}
-          {tab === "checklists" && <CrewTab data={data} actions={actions} />}
-          {tab === "fleet" && <FleetTab data={data} actions={actions} />}
-          {tab === "cms" && <CmsTab data={data} actions={actions} />}
-          {tab === "growth" && <GrowthTab data={data} actions={actions} />}
-          {tab === "finance" && data.finance && <FinanceTab data={data} actions={actions} />}
+          {data.user.needs_pin_change && !account && (
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-[var(--tv-radius)] bg-[#F6E9DF] px-4 py-3">
+              <p className="text-[14px] text-[var(--tv-ink)]">Anda masih memakai PIN bawaan. Ganti dulu sebelum website dipakai tamu.</p>
+              <button type="button" onClick={openAccount} className="tv-btn tv-btn-primary tv-btn-sm">
+                Ganti PIN
+              </button>
+            </div>
+          )}
+          {account ? (
+            <AccountPanel data={data} actions={actions} />
+          ) : (
+            <>
+              {role !== "crew" && tab === "bookings" && <Overview data={data} />}
+              {tab === "bookings" && <BookingsTab data={data} actions={actions} />}
+              {tab === "checklists" && <CrewTab data={data} actions={actions} />}
+              {tab === "fleet" && <FleetTab data={data} actions={actions} />}
+              {tab === "cms" && <CmsTab data={data} actions={actions} />}
+              {tab === "growth" && <GrowthTab data={data} actions={actions} />}
+              {tab === "finance" && data.finance && <FinanceTab data={data} actions={actions} />}
+            </>
+          )}
         </main>
 
         {/* Bottom tab bar (mobile) */}
@@ -209,7 +252,7 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
           >
             <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
               {tabs.map((t) => {
-                const on = t.id === tab;
+                const on = t.id === tab && !account;
                 const Icon = t.icon;
                 return (
                   <button

@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
+import { phoneMatchesLast4, randomToken } from "./security";
 import { isWeekendOrHighSeason } from "./i18n";
 import type {
   AuditLog,
@@ -50,10 +51,35 @@ function withLock<T>(fn: () => T | Promise<T>): Promise<T> {
   return next;
 }
 
+const LEGACY_CALENDAR_TOKEN = "tv-cal-bandung-1425";
+
+/** Gives a database its own random session secret and calendar token (once, then persisted). */
+function ensureSecrets(state: DatabaseState): boolean {
+  let changed = false;
+  if (!state.secrets?.session_secret) {
+    state.secrets = { session_secret: randomToken(32) };
+    changed = true;
+  }
+  const tok = state.site_settings?.calendar_feed_token;
+  if (state.site_settings && (!tok || tok === LEGACY_CALENDAR_TOKEN)) {
+    state.site_settings.calendar_feed_token = randomToken();
+    changed = true;
+  }
+  return changed;
+}
+
+/** Settings that are safe to hand to guests (drops the private calendar token). */
+export function publicSettings(settings: SiteSettings): SiteSettings {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { calendar_feed_token, ...rest } = settings;
+  return rest;
+}
+
 export function readDb(): DatabaseState {
   const filePath = getDbFilePath();
   if (!fs.existsSync(filePath)) {
     const initial = createInitialSeed();
+    ensureSecrets(initial);
     writeDb(initial);
     return initial;
   }
@@ -75,10 +101,13 @@ export function readDb(): DatabaseState {
       reviews: parsed.reviews ?? seed.reviews,
       field_notes: parsed.field_notes ?? seed.field_notes,
     };
+    ensureSecrets(hydrated);
     writeDb(hydrated);
     return hydrated;
   }
-  return parsed as DatabaseState;
+  const state = parsed as DatabaseState;
+  if (ensureSecrets(state)) writeDb(state);
+  return state;
 }
 
 export function writeDb(state: DatabaseState): void {
@@ -259,6 +288,11 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
 }> {
   return withLock(() => {
     const now = input.now ?? new Date();
+    // Trips are dated in Bandung time (WIB, UTC+7); no bookings for a day that has passed
+    const todayWib = new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (input.trip_date < todayWib) {
+      throw new Error("Tanggal trip sudah lewat. Pilih tanggal lain.");
+    }
     const state = readDb();
 
     // 1. Always auto-expire overdue holds before checking availability
@@ -403,6 +437,8 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
 
 export async function attachPaymentProof(params: {
   booking_code: string;
+  /** Last 4 digits of the guest's WhatsApp number (ownership check) */
+  last4: string;
   amount: number;
   proof_image_url: string;
   notes?: string;
@@ -413,7 +449,9 @@ export async function attachPaymentProof(params: {
     const booking = state.bookings.find(
       (b) => b.booking_code.toUpperCase() === params.booking_code.toUpperCase()
     );
-    if (!booking) throw new Error("Booking tidak ditemukan.");
+    if (!booking || !phoneMatchesLast4(booking.customer_phone, params.last4)) {
+      throw new Error("Booking tidak ditemukan.");
+    }
     if (booking.status === "expired" || booking.status === "cancelled") {
       throw new Error("Slot booking sudah kedaluwarsa atau dibatalkan.");
     }

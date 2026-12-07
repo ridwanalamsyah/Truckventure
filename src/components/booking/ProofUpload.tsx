@@ -10,11 +10,14 @@ import { useLocale } from "../LocaleProvider";
  */
 export function ProofUpload({
   bookingCode,
+  last4,
   amount,
   onUploaded,
   submitLabel,
 }: {
   bookingCode: string;
+  /** Last 4 digits of the WhatsApp number on the booking */
+  last4: string;
   amount: number;
   onUploaded: (payload: unknown) => void;
   submitLabel: string;
@@ -45,6 +48,7 @@ export function ProofUpload({
     try {
       const fd = new FormData();
       fd.append("booking_code", bookingCode);
+      fd.append("last4", last4);
       fd.append("amount", String(amount));
       fd.append("proof", file);
       const res = await fetch("/api/bookings/proof", { method: "POST", body: fd });

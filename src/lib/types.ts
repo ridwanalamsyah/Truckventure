@@ -309,4 +309,6 @@ export interface DatabaseState {
   gift_vouchers: GiftVoucher[];
   reviews: Review[];
   field_notes: FieldNote[];
+  /** Server-only values; never sent to the browser. */
+  secrets?: { session_secret: string };
 }

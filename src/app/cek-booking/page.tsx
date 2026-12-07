@@ -247,6 +247,7 @@ function CekBookingContent() {
               <div className="mt-6">
                 <ProofUpload
                   bookingCode={bk.booking_code}
+                  last4={last4}
                   amount={bk.total_amount}
                   submitLabel={c.uploadProofAgain}
                   onUploaded={() => runLookup(bk.booking_code, last4)}
