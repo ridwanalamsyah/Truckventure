@@ -41,7 +41,7 @@ export function LocaleSwitch({ className = "", light = false }: { className?: st
 }
 
 /** Pages that open with a full-bleed photo the header can float over. */
-const PHOTO_TOP_PAGES = ["/", "/paket", "/armada", "/faq"];
+const PHOTO_TOP_PAGES = ["/"];
 
 export function SiteHeader() {
   const { t } = useLocale();

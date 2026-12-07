@@ -1,31 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
-import { HERO_MEDIA, HERO_SLIDES } from "@/lib/media";
-
-const INTERVAL = 6000;
+import { HERO_MEDIA, HERO_PHOTO } from "@/lib/media";
 
 /**
- * Full-bleed photo hero. Slides cross-fade with a slow push-in; the dots are real
- * controls (pause on interaction), not decoration. If a field-footage loop is
- * configured in HERO_MEDIA it takes over the stage.
+ * Full-bleed hero on one still from the owner's own camp footage. If a field-footage
+ * loop is configured in HERO_MEDIA it takes over the stage.
  */
 export function HeroSlides() {
-  const { locale, t } = useLocale();
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (HERO_MEDIA || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setI((n) => (n + 1) % HERO_SLIDES.length), INTERVAL);
-    return () => window.clearInterval(id);
-  }, [paused]);
-
-  const slide = HERO_SLIDES[i];
+  const { t } = useLocale();
 
   return (
     <section className="tv-hero relative isolate overflow-hidden bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
@@ -43,19 +29,11 @@ export function HeroSlides() {
             preload="metadata"
           />
         ) : (
-          HERO_SLIDES.map((s, n) => (
-            <picture key={s.key} className={`tv-hero-slide ${n === i ? "is-on" : ""}`}>
-              <source media="(max-width: 640px)" srcSet={s.portrait} />
-              <source media="(max-width: 1100px)" srcSet={s.sm} />
-              <img
-                src={s.lg}
-                alt=""
-                loading={n === 0 ? "eager" : "lazy"}
-                fetchPriority={n === 0 ? "high" : "auto"}
-                className="h-full w-full object-cover"
-              />
-            </picture>
-          ))
+          <picture className="block h-full w-full">
+            <source media="(max-width: 640px)" srcSet={HERO_PHOTO.portrait} />
+            <source media="(max-width: 1100px)" srcSet={HERO_PHOTO.sm} />
+            <img src={HERO_PHOTO.lg} alt="" fetchPriority="high" className="h-full w-full object-cover" />
+          </picture>
         )}
         {/* Legibility scrim — ink only, bottom-weighted */}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(22,26,24,0.5)_0%,rgba(22,26,24,0)_26%,rgba(22,26,24,0.1)_55%,rgba(22,26,24,0.8)_100%)]" />
@@ -94,35 +72,6 @@ export function HeroSlides() {
           </Link>
         </div>
 
-        {/* Slide controls + caption */}
-        {!HERO_MEDIA && (
-          <div className="mt-8 flex items-center justify-between gap-4 border-t border-[rgba(248,246,241,0.22)] pt-3">
-            <p className="text-[13px] text-[rgba(248,246,241,0.78)]" aria-live="polite">
-              {locale === "en" ? slide.caption_en : slide.caption_id}
-            </p>
-            <div className="flex">
-              {HERO_SLIDES.map((s, n) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => {
-                    setI(n);
-                    setPaused(true);
-                  }}
-                  aria-label={`${t.hero.slide} ${n + 1}`}
-                  aria-current={n === i}
-                  className="flex h-11 w-9 items-center justify-center"
-                >
-                  <span
-                    className={`block h-[3px] rounded-full transition-all duration-500 ${
-                      n === i ? "w-6 bg-[var(--tv-canvas)]" : "w-3 bg-[rgba(248,246,241,0.45)]"
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

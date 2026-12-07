@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { fmt, formatIDR, localizeDuration, localizeElevation } from "@/lib/i18n";
-import { packagePhoto } from "@/lib/media";
 import { priceUnitOf, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
 
@@ -31,19 +30,12 @@ export function PackageCatalog({ packages }: { packages: Package[] }) {
           const badge = locale === "en" ? pkg.badge_en : pkg.badge_id;
           const inclusions = locale === "en" ? pkg.inclusions_en : pkg.inclusions_id;
           const isOpen = open === pkg.id;
-          const ph = packagePhoto(pkg.slug);
           const perPax = priceUnitOf(pkg) === "pax";
 
           return (
             <li key={pkg.id} className="border-t border-[var(--tv-border)] first:border-t-0">
               <div className="grid gap-6 py-8 md:grid-cols-12 md:gap-8 md:py-10">
-                <img
-                  src={ph.sm}
-                  alt={locale === "en" ? ph.caption_en : ph.caption_id}
-                  loading="lazy"
-                  className="hidden aspect-[4/3] w-full rounded-[10px] object-cover md:col-span-2 md:block"
-                />
-                <div className="md:col-span-4">
+                <div className="md:col-span-6">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <h3 className="tv-h3 text-[var(--tv-ink)]">{title}</h3>
                     {badge && !/^(mulai|from)/i.test(badge) && <span className="tv-chip">{badge}</span>}

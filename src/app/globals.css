@@ -666,32 +666,6 @@ img[src$="hilux_official.png"] {
   min-height: 600px;
   max-height: 960px;
 }
-.tv-under-header {
-  margin-top: calc(var(--tv-header-h) * -1);
-}
-.tv-intro-img {
-  animation: tv-intro-push 2400ms var(--tv-ease) both;
-}
-@keyframes tv-intro-push {
-  from { transform: scale(1.08); }
-  to { transform: scale(1); }
-}
-.tv-hero-slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1400ms var(--tv-ease);
-}
-.tv-hero-slide img {
-  transform: scale(1.12);
-  transition: transform 7000ms linear;
-}
-.tv-hero-slide.is-on {
-  opacity: 1;
-}
-.tv-hero-slide.is-on img {
-  transform: scale(1.02);
-}
 .tv-hero-in {
   animation: tv-fade-up 900ms var(--tv-ease) both;
 }

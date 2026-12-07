@@ -9,7 +9,7 @@ import { PackageCards } from "../home/PackageCards";
 import { PackageCatalog } from "../home/PackageCatalog";
 import { Reveal } from "../ui/Reveal";
 import { fmt } from "@/lib/i18n";
-import { PHOTOS, PUBLIC_WA_NUMBER, fleetImageFor, type ScenePhoto } from "@/lib/media";
+import { PUBLIC_WA_NUMBER, fleetImageFor } from "@/lib/media";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { Package, Review, Vehicle } from "@/lib/types";
 
@@ -41,19 +41,16 @@ export function SectionHead({
   );
 }
 
-/** Opening block for the inner pages: a short title over a real trip frame. */
-export function PageIntro({ title, sub, photo }: { title: string; sub: string; photo: ScenePhoto }) {
+/** Opening block for the inner pages: title and one line, no imagery. */
+export function PageIntro({ title, sub }: { title: string; sub: string }) {
   return (
-    <section className="tv-under-header relative isolate overflow-hidden bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
-      <picture className="absolute inset-0 -z-10" aria-hidden>
-        <source media="(max-width: 640px)" srcSet={photo.sm} />
-        <img src={photo.lg} alt="" className="tv-intro-img h-full w-full object-cover" />
-      </picture>
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(22,26,24,0.5),rgba(22,26,24,0.2)_40%,rgba(22,26,24,0.75))]" />
-      <div className="tv-container pb-8 pt-[calc(var(--tv-header-h)+72px)] md:pb-12 md:pt-[calc(var(--tv-header-h)+140px)]">
-        <h1 className="tv-hero-in text-[36px] font-medium leading-[1.04] tracking-[-0.03em] md:text-[60px]">{title}</h1>
+    <section className="border-b border-[var(--tv-border)]">
+      <div className="tv-container pb-8 pt-12 md:pb-14 md:pt-24">
+        <h1 className="tv-hero-in text-[36px] font-medium leading-[1.04] tracking-[-0.03em] text-[var(--tv-ink)] md:text-[60px]">
+          {title}
+        </h1>
         <p
-          className="tv-hero-in mt-3 max-w-[48ch] text-[15px] leading-relaxed text-[rgba(248,246,241,0.86)] md:text-[17px]"
+          className="tv-hero-in tv-body mt-3 max-w-[48ch] text-[15px] leading-relaxed md:text-[17px]"
           style={{ animationDelay: "120ms" }}
         >
           {sub}
@@ -284,8 +281,8 @@ export function FaqSection() {
   );
 }
 
-/** Photo-backed closing call to action, shared by home and the inner pages. */
-export function ClosingCta({ photo = PHOTOS.dusk }: { photo?: ScenePhoto }) {
+/** Closing call to action, shared by home and the inner pages. */
+export function ClosingCta() {
   const { locale, t } = useLocale();
   const waHref = buildWaLink(
     PUBLIC_WA_NUMBER,
@@ -293,8 +290,6 @@ export function ClosingCta({ photo = PHOTOS.dusk }: { photo?: ScenePhoto }) {
   );
   return (
     <section className="relative isolate overflow-hidden bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
-      <img src={photo.lg} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(22,26,24,0.2),rgba(22,26,24,0.75))]" />
       <Reveal className="tv-container py-20 md:py-32">
         <h2 className="max-w-[18ch] text-[32px] font-medium leading-[1.08] tracking-[-0.03em] md:text-[52px]">{t.closing.title}</h2>
         <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-[rgba(248,246,241,0.86)] md:text-[17px]">{t.closing.sub}</p>
@@ -326,7 +321,7 @@ export function PaketPage({ packages }: { packages: Package[] }) {
   const { t } = useLocale();
   return (
     <div>
-      <PageIntro title={t.pages.paket.title} sub={t.pages.paket.sub} photo={PHOTOS.trail} />
+      <PageIntro title={t.pages.paket.title} sub={t.pages.paket.sub} />
       <section className="tv-section pt-10 md:pt-16">
         <div className="tv-container">
           <div className="md:hidden">
@@ -346,7 +341,7 @@ export function PaketPage({ packages }: { packages: Package[] }) {
       <div className="bg-[var(--tv-surface)]">
         <RouteSection />
       </div>
-      <ClosingCta photo={PHOTOS.ridge} />
+      <ClosingCta />
     </div>
   );
 }
@@ -355,7 +350,7 @@ export function ArmadaPage({ vehicles }: { vehicles: Vehicle[] }) {
   const { t } = useLocale();
   return (
     <div>
-      <PageIntro title={t.pages.armada.title} sub={t.pages.armada.sub} photo={PHOTOS.pov} />
+      <PageIntro title={t.pages.armada.title} sub={t.pages.armada.sub} />
       <FleetSection vehicles={vehicles} />
       <ClosingCta />
     </div>
@@ -366,9 +361,9 @@ export function FaqPage() {
   const { t } = useLocale();
   return (
     <div>
-      <PageIntro title={t.pages.faq.title} sub={t.pages.faq.sub} photo={PHOTOS.dusk} />
+      <PageIntro title={t.pages.faq.title} sub={t.pages.faq.sub} />
       <FaqSection />
-      <ClosingCta photo={PHOTOS.ridge} />
+      <ClosingCta />
     </div>
   );
 }

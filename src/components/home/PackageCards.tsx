@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { fmt, localizeDuration, localizeElevation } from "@/lib/i18n";
-import { packagePhoto } from "@/lib/media";
 import { fromPrice, priceUnitOf, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
 
@@ -33,24 +32,13 @@ export function PackageCards({ packages }: { packages: Package[] }) {
         {packages.map((pkg) => {
           const title = locale === "en" ? pkg.title_en : pkg.title_id;
           const badge = locale === "en" ? pkg.badge_en : pkg.badge_id;
-          const ph = packagePhoto(pkg.slug);
           return (
             <li key={pkg.id} className="w-[80%] max-w-[320px] md:w-auto md:max-w-none">
-              <article className="group flex h-full flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
-                <div className="relative aspect-[4/3] overflow-hidden">
-                  <img
-                    src={ph.sm}
-                    alt={locale === "en" ? ph.caption_en : ph.caption_id}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                  />
+              <article className="flex h-full min-h-[240px] flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
+                <div className="flex flex-1 flex-col p-5">
                   {badge && !/^(mulai|from)/i.test(badge) && (
-                    <span className="absolute left-3 top-3 rounded-full bg-[var(--tv-canvas)] px-2.5 py-1 text-[12px] font-medium text-[var(--tv-ink)]">
-                      {badge}
-                    </span>
+                    <span className="tv-chip mb-4 self-start">{badge}</span>
                   )}
-                </div>
-                <div className="flex flex-1 flex-col p-4">
                   <h3 className="text-[17px] font-medium leading-snug tracking-[-0.01em] text-[var(--tv-ink)]">{title}</h3>
                   <p className="tv-meta mt-1">
                     {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}

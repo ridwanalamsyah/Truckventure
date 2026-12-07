@@ -29,44 +29,21 @@ export interface GalleryPhoto {
 export const HERO_MEDIA: HeroMedia | null = null;
 
 /**
- * Real frames from Truckventure's own trip footage (Reel covers in the owner's Drive),
- * cropped clear of the baked-in captions. No stock or generated imagery.
+ * The one hero photo: a real frame from Truckventure's own camp footage (Reel cover in the
+ * owner's Drive), cropped clear of the baked-in caption. Other sections stay photo-free
+ * until the owner supplies proper trip photos.
  */
 export interface ScenePhoto {
-  key: "ridge" | "dusk" | "trail" | "pov";
   lg: string;
   sm: string;
   portrait: string;
-  caption_id: string;
-  caption_en: string;
 }
 
-const photo = (key: ScenePhoto["key"], caption_id: string, caption_en: string): ScenePhoto => ({
-  key,
-  lg: `/media/photos/${key}-lg.jpg`,
-  sm: `/media/photos/${key}-sm.jpg`,
-  portrait: `/media/photos/${key}-portrait.jpg`,
-  caption_id,
-  caption_en,
-});
-
-export const PHOTOS = {
-  ridge: photo("ridge", "Sunset dari camp, 1.425 MDPL", "Sunset from camp, 1,425 MASL"),
-  dusk: photo("dusk", "Lepas magrib di punggungan", "Dusk over the ridges"),
-  trail: photo("trail", "Jalur tanah di hutan Bandung Utara", "Dirt track through the north Bandung forest"),
-  pov: photo("pov", "Hilux kami di tanjakan batu", "Our Hilux on a rocky climb"),
-} as const;
-
-/** Hero shows the place, not the cars. */
-export const HERO_SLIDES: ScenePhoto[] = [PHOTOS.ridge, PHOTOS.dusk];
-
-/** Package slug → frame from that kind of trip */
-export function packagePhoto(slug: string): ScenePhoto {
-  if (slug.includes("half")) return PHOTOS.trail;
-  if (slug.includes("curug") || slug.includes("full")) return PHOTOS.pov;
-  if (slug.includes("camp") || slug.includes("2d1n")) return PHOTOS.dusk;
-  return PHOTOS.ridge;
-}
+export const HERO_PHOTO: ScenePhoto = {
+  lg: "/media/photos/ridge-lg.jpg",
+  sm: "/media/photos/ridge-sm.jpg",
+  portrait: "/media/photos/ridge-portrait.jpg",
+};
 
 export const GALLERY: GalleryPhoto[] = [];
 
