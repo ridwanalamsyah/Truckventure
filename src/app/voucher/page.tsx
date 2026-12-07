@@ -2,21 +2,22 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Gift, MessageCircle, Search } from "lucide-react";
+import { ArrowRight, Check, MessageCircle } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
-import { formatIDR } from "@/lib/i18n";
+import { formatIDR, formatTripDate } from "@/lib/i18n";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { GiftVoucher, SiteSettings } from "@/lib/types";
 
 const PRESETS = [
-  { amount: 400000, label_id: "Rp 400K · Half-Day", label_en: "IDR 400K · Half-Day" },
-  { amount: 1150000, label_id: "Rp 1,15 Jt · Full-Day", label_en: "IDR 1.15M · Full-Day" },
-  { amount: 1800000, label_id: "Rp 1,8 Jt · 2D1N Camp", label_en: "IDR 1.8M · 2D1N Camp" },
-  { amount: 500000, label_id: "Rp 500K · Potongan Bebas", label_en: "IDR 500K · Flexible Credit" },
+  { amount: 400000, id: "Half-Day Offroad", en: "Half-Day Offroad" },
+  { amount: 1150000, id: "Full-Day Curug & Highland", en: "Full-Day Waterfall & Highland" },
+  { amount: 1800000, id: "2D1N Overland Camp", en: "2D1N Overland Camp" },
+  { amount: 500000, id: "Saldo bebas", en: "Flexible credit" },
 ];
 
 export default function VoucherPage() {
   const { locale } = useLocale();
+  const en = locale === "en";
   const [valueAmount, setValueAmount] = useState(500000);
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
@@ -25,14 +26,10 @@ export default function VoucherPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [created, setCreated] = useState<{ voucher: GiftVoucher; settings: SiteSettings } | null>(null);
 
-  const [created, setCreated] = useState<{ voucher: GiftVoucher; settings: SiteSettings } | null>(
-    null
-  );
-
-  // Check voucher status
   const [checkCode, setCheckCode] = useState("GIFT-BDG-500");
-  const [checkResult, setCheckResult] = useState<string>("");
+  const [checkResult, setCheckResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -52,13 +49,13 @@ export default function VoucherPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Gagal memesan voucher.");
-      } else {
+      if (!res.ok) setError(en ? "Please complete the required fields." : data.error || "Gagal memesan voucher.");
+      else {
         setCreated(data);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch {
-      setError("Koneksi bermasalah.");
+      setError(en ? "Connection problem. Please try again." : "Koneksi bermasalah. Coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -66,234 +63,248 @@ export default function VoucherPage() {
 
   async function handleCheckVoucher(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch(`/api/vouchers?code=${encodeURIComponent(checkCode)}`);
-    const data = await res.json();
-    if (res.ok && data.valid) {
-      setCheckResult(
-        `AKTIF · ${data.code} senilai ${formatIDR(data.value_amount)} untuk ${data.recipient_name} (berlaku s.d. ${data.expires_at}).`
-      );
-    } else {
-      setCheckResult(data.error || "Voucher tidak valid.");
+    try {
+      const res = await fetch(`/api/vouchers?code=${encodeURIComponent(checkCode)}`);
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        setCheckResult({
+          ok: true,
+          text: en
+            ? `Active · ${formatIDR(data.value_amount)} for ${data.recipient_name}, valid until ${formatTripDate(String(data.expires_at).slice(0, 10), locale)}.`
+            : `Aktif · ${formatIDR(data.value_amount)} untuk ${data.recipient_name}, berlaku s.d. ${formatTripDate(String(data.expires_at).slice(0, 10), locale)}.`,
+        });
+      } else {
+        setCheckResult({ ok: false, text: en ? "This voucher is not valid or has been used." : data.error || "Voucher tidak valid." });
+      }
+    } catch {
+      setCheckResult({ ok: false, text: en ? "Connection problem." : "Koneksi bermasalah." });
     }
   }
 
+  const card = (
+    <GiftCard
+      recipient={created?.voucher.recipient_name || recipientName}
+      message={created?.voucher.message ?? message}
+      amount={created?.voucher.value_amount ?? valueAmount}
+      code={created?.voucher.code}
+      en={en}
+    />
+  );
+
   return (
-    <div className="mx-auto max-w-5xl px-6 py-14 md:py-20">
-      <h1 className="max-w-2xl text-3xl font-medium tracking-[-0.03em] text-[var(--tv-ink)] sm:text-4xl">
-        {locale === "en"
-          ? "Gift an unforgettable 4x4 highland escape."
-          : "Hadiahkan pengalaman overland 4x4 di dataran tinggi Bandung."}
-      </h1>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--tv-ink-muted)]">
-        {locale === "en"
-          ? "Valid for 12 months on any private Truckventure package. Confirmed via manual bank transfer and redeemable directly on our booking page."
-          : "Berlaku 12 bulan untuk semua paket privat Truckventure. Aktivasi via transfer manual ke rekening resmi dan bisa langsung ditukarkan saat booking."}
-      </p>
+    <div className="tv-container tv-page">
+      <div className="max-w-[44rem]">
+        <p className="tv-eyebrow">Gift Voucher</p>
+        <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">
+          {en ? "Give someone a morning above the clouds." : "Hadiahkan pagi di atas awan."}
+        </h1>
+        <p className="tv-lead mt-5">
+          {en
+            ? "Valid for 12 months on any private Truckventure trip. Activated by manual bank transfer, redeemed with a code at booking."
+            : "Berlaku 12 bulan untuk semua trip privat Truckventure. Aktif setelah transfer manual, tinggal masukkan kodenya saat booking."}
+        </p>
+      </div>
 
       {created ? (
-        <div className="mt-10 rounded-sm border border-[var(--tv-olive)] bg-[var(--tv-surface)] p-6 sm:p-8">
-          <div className="flex items-center gap-2 font-code text-xs uppercase text-[var(--tv-olive)]">
-            <CheckCircle2 className="h-4 w-4" /> Voucher Tercatat — Menunggu Transfer Manual
-          </div>
-          <h2 className="mt-2 font-code text-3xl font-semibold text-[var(--tv-terracotta)]">
-            {created.voucher.code}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--tv-ink-muted)]">
-            Untuk <strong>{created.voucher.recipient_name}</strong> senilai{" "}
-            <strong className="font-code">{formatIDR(created.voucher.value_amount)}</strong> (berlaku
-            s.d. {created.voucher.expires_at}).
-          </p>
-
-          <div className="mt-5 rounded-sm border border-[var(--tv-border)] bg-[var(--tv-canvas)] p-4 text-sm">
-            <p className="font-code text-xs uppercase text-[var(--tv-olive)]">
-              Transfer Manual untuk Aktivasi Voucher
+        <div className="tv-fade-up mt-14 grid gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-6">{card}</div>
+          <div className="lg:col-span-6">
+            <p className="inline-flex items-center gap-2 text-[15px] text-[var(--tv-success)]">
+              <Check className="h-4 w-4" />
+              {en ? "Voucher reserved — awaiting transfer" : "Voucher tercatat — menunggu transfer"}
             </p>
-            <p className="mt-2">
-              {created.settings.bank_name}{" "}
-              <strong className="font-code">{created.settings.bank_account_number}</strong> a.n.{" "}
-              <strong>{created.settings.bank_account_holder}</strong>
-            </p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={buildWaLink(
-                created.settings.wa_admin_number,
-                `Halo Admin Truckventure, saya sudah pesan Digital Gift Voucher:\n• Kode: ${created.voucher.code}\n• Nominal: ${formatIDR(created.voucher.value_amount)}\n• Pembeli: ${created.voucher.buyer_name}\n• Penerima: ${created.voucher.recipient_name}\n\nSaya akan kirim bukti transfer untuk aktivasi ya.`
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-tactile inline-flex items-center gap-2 rounded-sm bg-[var(--tv-olive)] px-5 py-3 text-xs font-medium text-white"
-            >
-              <MessageCircle className="h-4 w-4" /> Konfirmasi &amp; Kirim Bukti ke WA Admin
-            </a>
-            <Link
-              href="/booking"
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--tv-border-strong)] px-5 py-3 text-xs font-medium"
-            >
-              Gunakan di Halaman Booking <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <h2 className="tv-h2 mt-4 text-[var(--tv-ink)]">
+              <span className="tv-num">{created.voucher.code}</span>
+            </h2>
+            <dl className="tv-dl mt-8 border-y border-[var(--tv-border)]">
+              <div>
+                <dt>{en ? "Amount" : "Nominal"}</dt>
+                <dd className="font-medium">{formatIDR(created.voucher.value_amount)}</dd>
+              </div>
+              <div>
+                <dt>Bank</dt>
+                <dd>{created.settings.bank_name}</dd>
+              </div>
+              <div>
+                <dt>{en ? "Account no." : "No. rekening"}</dt>
+                <dd className="tv-num font-medium">{created.settings.bank_account_number}</dd>
+              </div>
+              <div>
+                <dt>{en ? "Account name" : "Atas nama"}</dt>
+                <dd>{created.settings.bank_account_holder}</dd>
+              </div>
+            </dl>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a
+                href={buildWaLink(
+                  created.settings.wa_admin_number,
+                  `Halo Admin Truckventure, saya sudah pesan Digital Gift Voucher:\n• Kode: ${created.voucher.code}\n• Nominal: ${formatIDR(created.voucher.value_amount)}\n• Pembeli: ${created.voucher.buyer_name}\n• Penerima: ${created.voucher.recipient_name}\n\nSaya akan kirim bukti transfer untuk aktivasi ya.`
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="tv-btn tv-btn-primary"
+              >
+                <MessageCircle className="h-4 w-4" />
+                {en ? "Send receipt via WhatsApp" : "Kirim bukti via WhatsApp"}
+              </a>
+              <Link href="/booking" className="tv-btn tv-btn-ghost">
+                {en ? "Go to booking" : "Ke halaman booking"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="mt-10 grid gap-8 lg:grid-cols-12">
-          <form
-            onSubmit={handleOrder}
-            className="space-y-5 rounded-sm border border-[var(--tv-border)] bg-[var(--tv-surface)] p-6 lg:col-span-7"
-          >
-            <div>
-              <span className="text-xs font-semibold text-[var(--tv-ink)]">
-                {locale === "en" ? "Select Voucher Value" : "Pilih Nominal Gift Voucher"}
-              </span>
-              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p.amount}
-                    type="button"
-                    onClick={() => setValueAmount(p.amount)}
-                    className={`rounded-sm border p-3 text-left font-code text-xs ${
-                      valueAmount === p.amount
-                        ? "border-[var(--tv-ink)] bg-[var(--tv-ink)] text-white"
-                        : "border-[var(--tv-border-strong)] bg-[var(--tv-canvas)]"
-                    }`}
-                  >
-                    {locale === "en" ? p.label_en : p.label_id}
-                  </button>
-                ))}
+        <div className="mt-14 grid gap-14 lg:grid-cols-12 lg:gap-16">
+          <form onSubmit={handleOrder} className="space-y-12 lg:col-span-7">
+            <fieldset>
+              <legend className="tv-h3 text-[var(--tv-ink)]">{en ? "Choose a value" : "Pilih nominal"}</legend>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup">
+                {PRESETS.map((p) => {
+                  const on = valueAmount === p.amount;
+                  return (
+                    <button
+                      key={p.amount}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      data-selected={on}
+                      onClick={() => setValueAmount(p.amount)}
+                      className="tv-option"
+                    >
+                      <span className="tv-dot" data-on={on}>
+                        {on && <span className="h-1.5 w-1.5 rounded-full bg-[var(--tv-canvas)]" />}
+                      </span>
+                      <span>
+                        <span className="tv-num block text-[16px] font-medium text-[var(--tv-ink)]">{formatIDR(p.amount)}</span>
+                        <span className="block text-[13px] text-[var(--tv-ink-muted)]">{en ? p.en : p.id}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </fieldset>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-medium">
-                  {locale === "en" ? "Your Name" : "Nama Pemesan"} *
-                </span>
-                <input
-                  required
-                  value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-sm"
+            <fieldset className="grid gap-5 sm:grid-cols-2">
+              <legend className="tv-h3 mb-5 text-[var(--tv-ink)]">{en ? "From & to" : "Dari & untuk"}</legend>
+              <label>
+                <span className="tv-label">{en ? "Your name" : "Nama pemesan"} *</span>
+                <input required className="tv-input" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} autoComplete="name" />
+              </label>
+              <label>
+                <span className="tv-label">WhatsApp *</span>
+                <input required type="tel" inputMode="tel" className="tv-input" value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} autoComplete="tel" />
+              </label>
+              <label>
+                <span className="tv-label">{en ? "Recipient name" : "Nama penerima"} *</span>
+                <input required className="tv-input" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} />
+              </label>
+              <label>
+                <span className="tv-label">{en ? "Recipient email (optional)" : "Email penerima (opsional)"}</span>
+                <input type="email" className="tv-input" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} />
+              </label>
+              <label className="sm:col-span-2">
+                <span className="tv-label">{en ? "A short note on the card" : "Ucapan singkat di kartu"}</span>
+                <textarea
+                  rows={3}
+                  maxLength={400}
+                  className="tv-input"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={en ? "Happy birthday — enjoy your coffee at 1,425 MASL." : "Selamat ulang tahun — nikmati kopi pagi di 1.425 MDPL."}
                 />
               </label>
-              <label className="block">
-                <span className="text-xs font-medium">WhatsApp *</span>
-                <input
-                  required
-                  type="tel"
-                  value={buyerPhone}
-                  onChange={(e) => setBuyerPhone(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-sm"
-                />
-              </label>
-            </div>
+            </fieldset>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-medium">
-                  {locale === "en" ? "Recipient Name" : "Nama Penerima Hadiah"} *
-                </span>
-                <input
-                  required
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium">
-                  {locale === "en" ? "Recipient Email (optional)" : "Email Penerima (opsional)"}
-                </span>
-                <input
-                  type="email"
-                  value={recipientEmail}
-                  onChange={(e) => setRecipientEmail(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-sm"
-                />
-              </label>
-            </div>
+            {error && <p role="alert" className="border-l-2 border-[var(--tv-danger)] pl-4 text-[14px] text-[var(--tv-danger)]">{error}</p>}
 
-            <label className="block">
-              <span className="text-xs font-medium">
-                {locale === "en" ? "Personal Note" : "Ucapan Singkat di Kartu Voucher"}
-              </span>
-              <textarea
-                rows={3}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Selamat ulang tahun! Nikmati kopi pagi di 1.425 MDPL..."
-                className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-sm"
-              />
-            </label>
-
-            {error && <p className="text-xs text-[var(--tv-danger)]">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-tactile inline-flex items-center gap-2 rounded-sm bg-[var(--tv-ink)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--tv-terracotta)]"
-            >
-              <Gift className="h-4 w-4" />
-              <span>
-                {submitting
-                  ? "..."
-                  : locale === "en"
-                  ? "Order Gift Voucher (Manual Transfer)"
-                  : "Pesan Gift Voucher (Transfer Manual)"}
-              </span>
+            <button type="submit" disabled={submitting} className="tv-btn tv-btn-primary w-full sm:w-auto">
+              {submitting ? "…" : en ? "Order voucher · manual transfer" : "Pesan voucher · transfer manual"}
             </button>
           </form>
 
-          {/* Live Editorial Gift Card Preview + Checker */}
-          <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-sm border border-[var(--tv-ink)] bg-[var(--tv-ink)] p-6 text-[var(--tv-canvas)]">
-              <div className="flex items-center justify-between">
-                <span className="font-code text-[10px] uppercase tracking-[0.2em] text-[var(--tv-sand)]">
-                  TRUCKVENTURE GIFT CARD
-                </span>
-                <img
-                  src="/brand/logo_e_outro.png"
-                  alt="Logo"
-                  className="h-8 w-8 rounded-sm bg-[var(--tv-canvas)] p-0.5 object-contain"
-                />
-              </div>
-              <p className="mt-6 font-editorial text-3xl">
-                {recipientName || (locale === "en" ? "Recipient Name" : "Nama Penerima")}
-              </p>
-              <p className="mt-2 text-xs text-[var(--tv-canvas)]/75">
-                {message || "Beyond the Paved · Private 4x4 Overland & Highland Camping Bandung"}
-              </p>
-              <div className="mt-6 flex items-baseline justify-between border-t border-[var(--tv-olive)] pt-4">
-                <span className="font-code text-xs text-[var(--tv-sand)]">VALUE CREDIT</span>
-                <span className="font-code text-xl font-semibold">{formatIDR(valueAmount)}</span>
-              </div>
-            </div>
+          <aside className="space-y-12 lg:col-span-5">
+            <div className="lg:sticky lg:top-[calc(var(--tv-header-h)+32px)]">
+              <p className="tv-meta mb-4">{en ? "Preview" : "Pratinjau"}</p>
+              {card}
 
-            <form
-              onSubmit={handleCheckVoucher}
-              className="rounded-sm border border-[var(--tv-border)] bg-[var(--tv-surface)] p-5 space-y-3"
-            >
-              <p className="font-code text-xs uppercase tracking-wider text-[var(--tv-olive)]">
-                {locale === "en" ? "Check Voucher Status" : "Cek Status / Saldo Gift Voucher"}
-              </p>
-              <div className="flex gap-2">
-                <input
-                  value={checkCode}
-                  onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
-                  placeholder="GIFT-BDG-500"
-                  className="w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 font-code text-xs uppercase"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-sm bg-[var(--tv-ink)] px-3.5 py-2 text-xs text-white"
-                >
-                  <Search className="h-3.5 w-3.5" /> Cek
-                </button>
-              </div>
-              {checkResult && <p className="font-code text-xs text-[var(--tv-olive)]">{checkResult}</p>}
-            </form>
-          </div>
+              <form onSubmit={handleCheckVoucher} className="mt-12 border-t border-[var(--tv-border)] pt-8">
+                <label htmlFor="check-code" className="tv-label">
+                  {en ? "Check a voucher" : "Cek status voucher"}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="check-code"
+                    value={checkCode}
+                    onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
+                    placeholder="GIFT-BDG-500"
+                    className="tv-input tv-num uppercase"
+                  />
+                  <button type="submit" className="tv-btn tv-btn-secondary mt-2 shrink-0 rounded-[var(--tv-radius-sm)]">
+                    {en ? "Check" : "Cek"}
+                  </button>
+                </div>
+                {checkResult && (
+                  <p className={`mt-3 text-[14px] ${checkResult.ok ? "text-[var(--tv-success)]" : "text-[var(--tv-danger)]"}`}>
+                    {checkResult.text}
+                  </p>
+                )}
+              </form>
+            </div>
+          </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+function GiftCard({
+  recipient,
+  message,
+  amount,
+  code,
+  en,
+}: {
+  recipient: string;
+  message: string;
+  amount: number;
+  code?: string;
+  en: boolean;
+}) {
+  return (
+    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[14px] bg-[var(--tv-surface)] p-6 shadow-[0_1px_0_rgba(22,26,24,0.04),0_24px_48px_-24px_rgba(22,26,24,0.25)] ring-1 ring-[var(--tv-border)] sm:p-8">
+      {/* checkered livery stripe */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-2"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, #161A18 50%, #C87A4B 50%)",
+          backgroundSize: "16px 100%",
+        }}
+        aria-hidden
+      />
+      <div className="flex h-full flex-col justify-between pb-2">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--tv-ink)]">TRUCKVENTURE</p>
+            <p className="mt-0.5 text-[9.5px] tracking-[0.2em] text-[var(--tv-terracotta)]">GIFT VOUCHER</p>
+          </div>
+          <img src="/brand/logo_e_mark.png" alt="" className="h-9 w-auto" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[12px] text-[var(--tv-ink-muted)]">{en ? "For" : "Untuk"}</p>
+          <p className="mt-0.5 truncate text-[22px] font-medium tracking-[-0.02em] text-[var(--tv-ink)] sm:text-[26px]">
+            {recipient || (en ? "Recipient name" : "Nama penerima")}
+          </p>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--tv-ink-muted)]">
+            {message || "Beyond the Paved · Bandung highlands"}
+          </p>
+        </div>
+        <div className="flex items-end justify-between gap-4">
+          <span className="tv-num text-[12px] text-[var(--tv-ink-muted)]">{code ?? "GIFT-•••-•••"}</span>
+          <span className="tv-num text-[20px] font-medium text-[var(--tv-ink)] sm:text-[22px]">{formatIDR(amount)}</span>
+        </div>
+      </div>
     </div>
   );
 }

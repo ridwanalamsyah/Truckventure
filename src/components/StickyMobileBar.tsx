@@ -1,20 +1,46 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "./LocaleProvider";
 
+/**
+ * Mobile-only booking bar. Appears once the hero CTA has scrolled away and hides again
+ * near the footer so it never covers the last content or footer links.
+ */
 export function StickyMobileBar() {
   const { t } = useLocale();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const nearBottom =
+        window.innerHeight + y > document.documentElement.scrollHeight - 420;
+      setVisible(y > 520 && !nearBottom);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]/95 px-5 py-3.5 backdrop-blur-md md:hidden">
-      <div className="mx-auto flex max-w-md items-center justify-between gap-4">
-        <p className="text-xs font-medium text-[var(--tv-ink)]">{t.stickyBar.from}</p>
-        <Link
-          href="/booking"
-          className="btn-tactile rounded-full bg-[var(--tv-ink)] px-5 py-2.5 text-xs font-medium text-[var(--tv-canvas)]"
-        >
+    <div
+      className={`fixed inset-x-0 bottom-0 z-30 border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]/95 backdrop-blur-md transition-transform duration-300 md:hidden ${
+        visible ? "translate-y-0" : "translate-y-full"
+      }`}
+      aria-hidden={!visible}
+    >
+      <div className="tv-container flex items-center justify-between gap-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        <div className="leading-tight">
+          <p className="text-[15px] font-medium text-[var(--tv-ink)]">{t.stickyBar.from}</p>
+          <p className="text-[12px] text-[var(--tv-ink-muted)]">{t.stickyBar.fromSub}</p>
+        </div>
+        <Link href="/booking" tabIndex={visible ? 0 : -1} className="tv-btn tv-btn-primary tv-btn-sm">
           {t.stickyBar.cta}
         </Link>
       </div>

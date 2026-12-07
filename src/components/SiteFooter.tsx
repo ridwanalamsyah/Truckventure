@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "./LocaleProvider";
+import { PUBLIC_WA_NUMBER } from "@/lib/media";
+import { buildWaLink } from "@/lib/whatsapp";
 
 export function SiteFooter() {
   const { locale, t } = useLocale();
@@ -11,86 +13,85 @@ export function SiteFooter() {
 
   if (pathname === "/links" || pathname.startsWith("/admin")) return null;
 
+  const explore = [
+    { href: "/#paket", label: t.nav.packages },
+    { href: "/booking", label: t.nav.booking },
+    { href: "/cek-booking", label: t.nav.checkBooking },
+    { href: "/voucher", label: t.nav.voucher },
+  ];
+  const more = [
+    { href: "/field-notes", label: t.nav.journal },
+    { href: "/corporate", label: "Corporate & Gathering" },
+    { href: "/review", label: t.nav.review },
+    { href: "/links", label: "Links" },
+  ];
+
   return (
-    <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)] pb-28 pt-20 md:pb-20">
-      <div className="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-12">
-        <div className="md:col-span-6">
+    <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]">
+      <div className="tv-container grid gap-12 py-16 md:grid-cols-12 md:gap-10 md:py-24">
+        <div className="md:col-span-5">
           <img
             src="/brand/logo_e_outro.png"
             alt="TRUCKVENTURE Overland Bandung"
-            className="h-14 w-auto object-contain"
+            width={600}
+            height={562}
+            className="h-24 w-auto md:h-28"
           />
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-[var(--tv-ink-muted)]">
-            {locale === "en"
-              ? "Private 4x4 overland & highland camping in Bandung. In-house Hilux & Jimny fleet, max 6 guests per unit."
-              : "Ekspedisi privat 4x4 & camping dataran tinggi Bandung. Armada Hilux & Jimny milik sendiri, maksimal 6 orang per unit."}
-          </p>
-          <p className="mt-4 font-code text-xs text-[var(--tv-ink-muted)]">
-            Dago Giri, Bandung · 6°55&apos;S 107°36&apos;E
-          </p>
+          <p className="tv-body mt-6 max-w-[38ch] text-[14px]">{t.footer.about}</p>
         </div>
 
-        <div className="md:col-span-3">
-          <p className="text-xs font-medium text-[var(--tv-ink)]">
-            {locale === "en" ? "Explore" : "Jelajah"}
-          </p>
-          <ul className="mt-4 space-y-3 text-sm text-[var(--tv-ink-muted)]">
-            <li>
-              <Link href="/booking" className="hover:text-[var(--tv-ink)]">
-                {t.nav.booking}
-              </Link>
-            </li>
-            <li>
-              <Link href="/cek-booking" className="hover:text-[var(--tv-ink)]">
-                {t.nav.checkBooking}
-              </Link>
-            </li>
-            <li>
-              <Link href="/voucher" className="hover:text-[var(--tv-ink)]">
-                Gift Voucher
-              </Link>
-            </li>
-            <li>
-              <Link href="/field-notes" className="hover:text-[var(--tv-ink)]">
-                Field Notes
-              </Link>
-            </li>
-          </ul>
-        </div>
+        <FooterCol title={t.footer.explore} items={explore} />
+        <FooterCol title={t.footer.more} items={more} />
 
         <div className="md:col-span-3">
-          <p className="text-xs font-medium text-[var(--tv-ink)]">
-            {locale === "en" ? "More" : "Lainnya"}
-          </p>
-          <ul className="mt-4 space-y-3 text-sm text-[var(--tv-ink-muted)]">
+          <p className="tv-label">{t.footer.contact}</p>
+          <ul className="mt-4 space-y-1 text-[14px] text-[var(--tv-ink-muted)]">
             <li>
-              <Link href="/corporate" className="hover:text-[var(--tv-ink)]">
-                Corporate &amp; Gathering
-              </Link>
+              <a
+                href={buildWaLink(
+                  PUBLIC_WA_NUMBER,
+                  locale === "en"
+                    ? "Hi Truckventure, I'd like to ask about a 4x4 trip."
+                    : "Halo Truckventure, saya mau tanya jadwal trip 4x4."
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]"
+              >
+                {t.footer.waChat} · +62 812 2000 1100
+              </a>
             </li>
-            <li>
-              <Link href="/review" className="hover:text-[var(--tv-ink)]">
-                {locale === "en" ? "Guest Review" : "Ulasan Alumni"}
-              </Link>
-            </li>
-            <li>
-              <Link href="/links" className="hover:text-[var(--tv-ink)]">
-                Links
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin" className="hover:text-[var(--tv-ink)]">
-                Admin
-              </Link>
-            </li>
+            <li className="pt-1 leading-relaxed">Dago Giri, Bandung</li>
+            <li className="tv-num">6°55′S · 107°36′E</li>
           </ul>
         </div>
       </div>
 
-      <div className="mx-auto mt-16 flex max-w-5xl flex-col justify-between gap-2 border-t border-[var(--tv-border)] px-6 pt-8 text-xs text-[var(--tv-ink-muted)] sm:flex-row">
-        <span>© {new Date().getFullYear()} Truckventure Overland Bandung</span>
-        <span>Beyond the Paved.</span>
+      <div className="tv-container">
+        <div className="flex flex-col gap-2 border-t border-[var(--tv-border)] py-8 text-[13px] text-[var(--tv-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <span className="tv-num">
+            © {new Date().getFullYear()} {t.footer.rights}
+          </span>
+          <span>Beyond the Paved.</span>
+        </div>
       </div>
     </footer>
+  );
+}
+
+function FooterCol({ title, items }: { title: string; items: { href: string; label: string }[] }) {
+  return (
+    <div className="md:col-span-2">
+      <p className="tv-label">{title}</p>
+      <ul className="mt-4 space-y-1 text-[14px] text-[var(--tv-ink-muted)]">
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link href={item.href} className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]">
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

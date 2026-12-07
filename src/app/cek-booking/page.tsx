@@ -2,18 +2,13 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  CalendarClock,
-  Download,
-  ExternalLink,
-  FolderOpen,
-  MapPin,
-  Search,
-  Upload,
-  UserCheck,
-} from "lucide-react";
+import { ArrowUpRight, Check, Download, FolderOpen, Plus } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
-import { formatIDR } from "@/lib/i18n";
+import { ProofUpload } from "@/components/booking/ProofUpload";
+import { DatePicker, localDateStr } from "@/components/booking/DatePicker";
+import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
+import { statusTone } from "@/lib/status";
+import { fleetImageFor } from "@/lib/media";
 import type { Booking, BookingAddonItem, Package, SiteSettings, Vehicle } from "@/lib/types";
 
 interface LookupPayload {
@@ -27,6 +22,7 @@ interface LookupPayload {
 
 function CekBookingContent() {
   const { locale, t } = useLocale();
+  const c = t.checkBooking;
   const searchParams = useSearchParams();
 
   const [code, setCode] = useState(searchParams.get("code") || "TV-2026-041");
@@ -35,12 +31,10 @@ function CekBookingContent() {
   const [error, setError] = useState("");
   const [data, setData] = useState<LookupPayload | null>(null);
 
+  const [reschedOpen, setReschedOpen] = useState(false);
   const [reschedDate, setReschedDate] = useState("");
   const [reschedReason, setReschedReason] = useState("");
   const [reschedSent, setReschedSent] = useState(false);
-
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofUploading, setProofUploading] = useState(false);
 
   async function runLookup(targetCode: string, targetLast4: string) {
     setLoading(true);
@@ -52,12 +46,12 @@ function CekBookingContent() {
       const json = await res.json();
       if (!res.ok) {
         setData(null);
-        setError(t.checkBooking.notFound);
+        setError(c.notFound);
       } else {
         setData(json);
       }
     } catch {
-      setError("Gagal terhubung ke server.");
+      setError(c.networkError);
     } finally {
       setLoading(false);
     }
@@ -69,11 +63,6 @@ function CekBookingContent() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    await runLookup(code, last4);
-  }
 
   async function handleReschedule(e: React.FormEvent) {
     e.preventDefault();
@@ -94,245 +83,238 @@ function CekBookingContent() {
     }
   }
 
-  async function handleProofUpload(e: React.FormEvent) {
-    e.preventDefault();
-    if (!data || !proofFile) return;
-    setProofUploading(true);
-    const fd = new FormData();
-    fd.append("booking_code", data.booking.booking_code);
-    fd.append("amount", String(data.booking.total_amount));
-    fd.append("proof", proofFile);
-    const res = await fetch("/api/bookings/proof", { method: "POST", body: fd });
-    setProofUploading(false);
-    if (res.ok) {
-      await runLookup(data.booking.booking_code, last4);
-    }
-  }
+  const bk = data?.booking;
+  const remaining = bk ? Math.max(0, bk.total_amount - bk.paid_amount) : 0;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-14 md:py-20">
-      <h1 className="text-3xl font-medium tracking-[-0.03em] text-[var(--tv-ink)] sm:text-4xl">
-        {t.checkBooking.title}
-      </h1>
-      <p className="mt-2 text-sm text-[var(--tv-ink-muted)]">{t.checkBooking.subtitle}</p>
+    <div className="tv-container-narrow tv-page">
+      <h1 className="tv-h1 text-[var(--tv-ink)]">{c.title}</h1>
+      <p className="tv-lead mt-4">{c.subtitle}</p>
 
       <form
-        onSubmit={handleSubmit}
-        className="mt-8 grid gap-3 rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-surface)] p-5 sm:grid-cols-12"
+        onSubmit={(e) => {
+          e.preventDefault();
+          runLookup(code, last4);
+        }}
+        className="mt-10 grid gap-5 sm:grid-cols-[1fr_10rem_auto] sm:items-end"
       >
-        <label className="sm:col-span-5">
-          <span className="block font-code text-[11px] uppercase text-[var(--tv-olive)]">
-            {t.checkBooking.codeLabel}
-          </span>
+        <label>
+          <span className="tv-label">{c.codeLabel}</span>
           <input
             required
-            type="text"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="TV-2026-041"
-            className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2.5 font-code text-sm uppercase"
+            autoCapitalize="characters"
+            className="tv-input tv-num uppercase"
           />
         </label>
-        <label className="sm:col-span-4">
-          <span className="block font-code text-[11px] uppercase text-[var(--tv-olive)]">
-            {t.checkBooking.phoneLast4Label}
-          </span>
+        <label>
+          <span className="tv-label">{c.phoneLast4Label}</span>
           <input
             required
-            type="text"
+            inputMode="numeric"
             maxLength={4}
             value={last4}
             onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
             placeholder="4455"
-            className="mt-1 w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2.5 font-code text-sm"
+            className="tv-input tv-num tracking-[0.2em]"
           />
         </label>
-        <div className="flex items-end sm:col-span-3">
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-tactile flex w-full items-center justify-center gap-2 rounded-sm bg-[var(--tv-ink)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--tv-terracotta)]"
-          >
-            <Search className="h-4 w-4" />
-            <span>{loading ? "..." : t.checkBooking.searchBtn}</span>
-          </button>
-        </div>
+        <button type="submit" disabled={loading} className="tv-btn tv-btn-primary">
+          {loading ? "…" : c.searchBtn}
+        </button>
       </form>
 
       {error && (
-        <div className="mt-6 rounded-sm border border-[var(--tv-danger)] bg-[var(--tv-danger)]/5 px-4 py-3 text-sm text-[var(--tv-danger)]">
+        <p role="alert" className="mt-6 border-l-2 border-[var(--tv-danger)] pl-4 text-[14px] text-[var(--tv-danger)]">
           {error}
-        </div>
+        </p>
       )}
 
-      {data && (
-        <div className="mt-8 space-y-6">
-          <div className="rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-surface)] p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--tv-border)] pb-5">
+      {data && bk && (
+        <div className="tv-fade-up mt-14">
+          {/* ── Ticket ─────────────────────────────────────── */}
+          <article className="overflow-hidden rounded-[var(--tv-radius)] bg-[var(--tv-surface)] ring-1 ring-[var(--tv-border)]">
+            <header className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-8">
               <div>
-                <p className="font-code text-xs text-[var(--tv-olive)]">
-                  {data.booking.booking_code} · {data.booking.trip_date}
+                <p className="tv-meta">
+                  {c.ticketLabel} · <span className="tv-num">{bk.booking_code}</span>
                 </p>
-                <h2 className="mt-1 font-editorial text-3xl text-[var(--tv-ink)]">
-                  {data.package
-                    ? locale === "en"
-                      ? data.package.title_en
-                      : data.package.title_id
-                    : data.booking.package_id}
+                <h2 className="tv-h2 mt-2 text-[var(--tv-ink)]">
+                  {data.package ? (locale === "en" ? data.package.title_en : data.package.title_id) : bk.package_id}
                 </h2>
-                <p className="mt-1 text-sm text-[var(--tv-ink-muted)]">
-                  {data.booking.customer_name} · {data.booking.pax_count} pax ·{" "}
-                  {data.vehicle?.name}
-                </p>
               </div>
-              <span className="rounded-sm bg-[var(--tv-ink)] px-3 py-1.5 font-code text-xs uppercase tracking-wider text-[var(--tv-canvas)]">
-                {t.statusLabels[data.booking.status]}
+              <span className="tv-chip mt-1 shrink-0" data-tone={statusTone(bk.status)}>
+                {t.statusLabels[bk.status]}
               </span>
+            </header>
+
+            {data.vehicle && (
+              <div className="mx-6 mt-6 flex aspect-[21/8] items-end justify-center rounded-[var(--tv-radius-sm)] bg-[var(--tv-canvas)] px-8 pb-3 sm:mx-8">
+                <img
+                  src={fleetImageFor(data.vehicle.id)}
+                  alt={data.vehicle.name}
+                  className="max-h-full w-auto object-contain mix-blend-multiply"
+                />
+              </div>
+            )}
+
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-6 px-6 py-8 sm:grid-cols-3 sm:px-8">
+              <TicketField label={c.date} value={formatTripDate(bk.trip_date, locale)} />
+              <TicketField
+                label={c.guests}
+                value={`${bk.pax_count} ${t.booking.person}${
+                  data.package ? ` · ${localizeDuration(data.package.duration_label, locale)}` : ""
+                }`}
+              />
+              <TicketField label={c.vehicle} value={data.vehicle ? `${data.vehicle.short_name} · ${data.vehicle.plate_number}` : "—"} />
+              <TicketField label={c.leadGuest} value={bk.customer_name} />
+              <TicketField label={c.assignedCrew} value={data.crew ? data.crew.full_name : c.notAssignedYet} />
+              <div>
+                <dt className="text-[13px] text-[var(--tv-ink-muted)]">{c.meetingPoint}</dt>
+                <dd className="mt-1">
+                  <a
+                    href={data.settings.meeting_point_maps_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tv-link inline-flex items-center gap-1 text-[15px]"
+                  >
+                    {data.settings.meeting_point_name.split("·")[0].trim()}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </dd>
+              </div>
+            </dl>
+
+            {/* Perforation */}
+            <div className="relative" aria-hidden>
+              <div className="mx-6 border-t border-dashed border-[var(--tv-border-strong)] sm:mx-8" />
+              <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-[var(--tv-canvas)] ring-1 ring-[var(--tv-border)]" />
+              <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-[var(--tv-canvas)] ring-1 ring-[var(--tv-border)]" />
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-sm bg-[var(--tv-canvas)] p-4">
-                <span className="font-code text-[10px] uppercase text-[var(--tv-olive)]">
-                  Total / Dibayar
-                </span>
-                <p className="mt-1 font-code text-sm font-semibold text-[var(--tv-ink)]">
-                  {formatIDR(data.booking.total_amount)}
-                </p>
-                <p className="font-code text-xs text-[var(--tv-olive)]">
-                  Verified: {formatIDR(data.booking.paid_amount)}
-                </p>
+            <dl className="tv-dl px-6 py-3 sm:px-8">
+              <div>
+                <dt>{c.total}</dt>
+                <dd>{formatIDR(bk.total_amount)}</dd>
               </div>
-              <div className="rounded-sm bg-[var(--tv-canvas)] p-4">
-                <span className="flex items-center gap-1 font-code text-[10px] uppercase text-[var(--tv-olive)]">
-                  <UserCheck className="h-3.5 w-3.5" /> {t.checkBooking.assignedCrew}
-                </span>
-                <p className="mt-1 text-sm font-medium text-[var(--tv-ink)]">
-                  {data.crew ? data.crew.full_name : t.checkBooking.notAssignedYet}
-                </p>
+              <div>
+                <dt>{c.paid}</dt>
+                <dd>{formatIDR(bk.paid_amount)}</dd>
               </div>
-              <div className="rounded-sm bg-[var(--tv-canvas)] p-4">
-                <span className="flex items-center gap-1 font-code text-[10px] uppercase text-[var(--tv-olive)]">
-                  <MapPin className="h-3.5 w-3.5" /> {t.checkBooking.meetingPoint}
-                </span>
-                <a
-                  href={data.settings.meeting_point_maps_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--tv-terracotta)] underline"
-                >
-                  {data.settings.meeting_point_name}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+              <div>
+                <dt>{c.remaining}</dt>
+                <dd className={remaining > 0 ? "font-medium" : ""}>{formatIDR(remaining)}</dd>
               </div>
-            </div>
+            </dl>
 
-            {/* Action buttons: PDF Download + Google Drive */}
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="flex flex-col gap-3 border-t border-[var(--tv-border)] px-6 py-6 sm:flex-row sm:px-8">
               <a
-                href={`/api/bookings/${encodeURIComponent(data.booking.booking_code)}/pdf?last4=${encodeURIComponent(last4)}&lang=${locale}`}
-                className="btn-tactile inline-flex items-center gap-2 rounded-sm bg-[var(--tv-ink)] px-5 py-3 text-xs font-medium text-[var(--tv-canvas)] hover:bg-[var(--tv-terracotta)]"
+                href={`/api/bookings/${encodeURIComponent(bk.booking_code)}/pdf?last4=${encodeURIComponent(last4)}&lang=${locale}`}
+                className="tv-btn tv-btn-primary"
               >
                 <Download className="h-4 w-4" />
-                <span>{t.checkBooking.downloadPdf}</span>
+                {c.downloadPdf}
               </a>
-
-              {data.booking.gdrive_doc_url && (
-                <a
-                  href={data.booking.gdrive_doc_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-tactile inline-flex items-center gap-2 rounded-sm border border-[var(--tv-olive)] bg-[var(--tv-surface-warm)] px-5 py-3 text-xs font-medium text-[var(--tv-ink)] hover:bg-[var(--tv-olive)] hover:text-white"
-                >
+              {bk.gdrive_doc_url && (
+                <a href={bk.gdrive_doc_url} target="_blank" rel="noreferrer" className="tv-btn tv-btn-secondary">
                   <FolderOpen className="h-4 w-4" />
-                  <span>{t.checkBooking.gdriveDocs}</span>
+                  {c.gdriveDocs}
                 </a>
               )}
             </div>
-          </div>
+          </article>
 
-          {/* Upload proof + Bank Transfer details if still pending_payment */}
-          {data.booking.status === "pending_payment" && (
-            <form
-              onSubmit={handleProofUpload}
-              className="rounded-sm border border-[var(--tv-terracotta)] bg-[var(--tv-surface)] p-5 space-y-3"
-            >
-              <h3 className="font-editorial text-2xl text-[var(--tv-ink)]">
-                {t.checkBooking.uploadProofAgain}
-              </h3>
-              <div className="rounded-sm bg-[var(--tv-canvas)] p-3 text-xs text-[var(--tv-ink)]">
-                <p>
-                  Transfer Manual: <strong>{data.settings.bank_name}</strong>{" "}
-                  <span className="font-code font-semibold">{data.settings.bank_account_number}</span>{" "}
-                  a.n. <strong>{data.settings.bank_account_holder}</strong>
-                </p>
-                <p className="mt-1 text-[var(--tv-ink-muted)]">{data.settings.qris_note}</p>
+          {/* ── Pending payment: upload again ─────────────── */}
+          {bk.status === "pending_payment" && (
+            <section className="mt-14">
+              <h3 className="tv-h3 text-[var(--tv-ink)]">{c.uploadProofAgain}</h3>
+              <dl className="tv-dl mt-5 border-y border-[var(--tv-border)]">
+                <div>
+                  <dt>{t.booking.bank}</dt>
+                  <dd>{data.settings.bank_name}</dd>
+                </div>
+                <div>
+                  <dt>{t.booking.accountNumber}</dt>
+                  <dd className="tv-num font-medium">{data.settings.bank_account_number}</dd>
+                </div>
+                <div>
+                  <dt>{t.booking.accountHolder}</dt>
+                  <dd>{data.settings.bank_account_holder}</dd>
+                </div>
+              </dl>
+              <div className="mt-6">
+                <ProofUpload
+                  bookingCode={bk.booking_code}
+                  amount={bk.total_amount}
+                  submitLabel={c.uploadProofAgain}
+                  onUploaded={() => runLookup(bk.booking_code, last4)}
+                />
               </div>
-              <input
-                type="file"
-                required
-                accept="image/*,.pdf"
-                onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
-                className="block w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={proofUploading || !proofFile}
-                className="inline-flex items-center gap-2 rounded-sm bg-[var(--tv-terracotta)] px-4 py-2 text-xs font-medium text-white"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>{proofUploading ? "..." : t.checkBooking.uploadProofAgain}</span>
-              </button>
-            </form>
+            </section>
           )}
 
-          {/* Checklist + Reschedule */}
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-sm border border-[var(--tv-border)] bg-[var(--tv-surface)] p-5">
-              <h3 className="font-editorial text-2xl text-[var(--tv-ink)]">
-                {t.faq.checklistTitle}
-              </h3>
-              <ul className="mt-3 space-y-2 text-sm text-[var(--tv-ink-muted)]">
-                {t.faq.checklist.map((item, idx) => (
-                  <li key={idx}>• {item}</li>
+          {/* ── Checklist + Reschedule ────────────────────── */}
+          <div className="mt-14 grid gap-14 md:grid-cols-2 md:gap-10">
+            <section>
+              <h3 className="tv-h3 text-[var(--tv-ink)]">{t.faq.checklistTitle}</h3>
+              <p className="tv-meta mt-1">{c.checklistNote}</p>
+              <ul className="mt-5 space-y-3">
+                {t.faq.checklist.map((item, i) => (
+                  <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">
+                    <span className="mt-[5px] h-3.5 w-3.5 shrink-0 rounded-[4px] border border-[var(--tv-border-strong)]" />
+                    {item}
+                  </li>
                 ))}
               </ul>
-            </div>
+            </section>
 
-            <div className="rounded-sm border border-[var(--tv-border)] bg-[var(--tv-surface)] p-5">
-              <h3 className="flex items-center gap-2 font-editorial text-2xl text-[var(--tv-ink)]">
-                <CalendarClock className="h-5 w-5 text-[var(--tv-terracotta)]" />
-                {t.checkBooking.rescheduleTitle}
-              </h3>
-              {reschedSent || data.booking.reschedule_requested_date ? (
-                <p className="mt-3 text-sm text-[var(--tv-olive)]">
-                  {t.checkBooking.rescheduleSent} ({data.booking.reschedule_requested_date})
+            <section>
+              <h3 className="tv-h3 text-[var(--tv-ink)]">{c.rescheduleTitle}</h3>
+              {reschedSent || bk.reschedule_requested_date ? (
+                <p className="mt-4 flex gap-2 text-[14px] leading-relaxed text-[var(--tv-success)]">
+                  <Check className="mt-1 h-4 w-4 shrink-0" />
+                  <span>
+                    {c.rescheduleSent}
+                    {bk.reschedule_requested_date && (
+                      <span className="mt-1 block text-[var(--tv-ink)]">
+                        {formatTripDate(bk.reschedule_requested_date, locale)}
+                      </span>
+                    )}
+                  </span>
                 </p>
+              ) : !reschedOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setReschedOpen(true)}
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-medium text-[var(--tv-ink)]"
+                >
+                  <Plus className="h-4 w-4" /> {c.rescheduleDate}
+                </button>
               ) : (
-                <form onSubmit={handleReschedule} className="mt-3 space-y-3">
-                  <input
-                    required
-                    type="date"
-                    value={reschedDate}
-                    min={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => setReschedDate(e.target.value)}
-                    className="w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 font-code text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder={t.checkBooking.rescheduleReason}
-                    value={reschedReason}
-                    onChange={(e) => setReschedReason(e.target.value)}
-                    className="w-full rounded-sm border border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] px-3 py-2 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-sm border border-[var(--tv-ink)] px-4 py-2 text-xs font-medium text-[var(--tv-ink)] hover:bg-[var(--tv-ink)] hover:text-white"
-                  >
-                    {t.checkBooking.rescheduleBtn}
+                <form onSubmit={handleReschedule} className="mt-5 space-y-5">
+                  <div className="rounded-[var(--tv-radius)] border border-[var(--tv-border)] bg-[var(--tv-surface)] px-2 py-4 sm:px-4">
+                    <DatePicker
+                      value={reschedDate}
+                      onChange={setReschedDate}
+                      minDate={localDateStr(new Date(Date.now() + 86400000))}
+                      paxCount={bk.pax_count}
+                    />
+                  </div>
+                  {reschedDate && (
+                    <p className="text-[14px] text-[var(--tv-ink)]">{formatTripDate(reschedDate, locale)}</p>
+                  )}
+                  <label className="block">
+                    <span className="tv-label">{c.rescheduleReason}</span>
+                    <input value={reschedReason} onChange={(e) => setReschedReason(e.target.value)} className="tv-input" />
+                  </label>
+                  <button type="submit" disabled={!reschedDate} className="tv-btn tv-btn-secondary">
+                    {c.rescheduleBtn}
                   </button>
                 </form>
               )}
-            </div>
+            </section>
           </div>
         </div>
       )}
@@ -340,9 +322,22 @@ function CekBookingContent() {
   );
 }
 
+function TicketField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] text-[var(--tv-ink-muted)]">{label}</dt>
+      <dd
+        className="mt-1 break-words text-[15px] leading-snug text-[var(--tv-ink)]"
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 export default function CekBookingPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center font-code text-xs">Loading...</div>}>
+    <Suspense fallback={<div className="tv-container-narrow tv-page"><div className="tv-skeleton h-64" /></div>}>
       <CekBookingContent />
     </Suspense>
   );

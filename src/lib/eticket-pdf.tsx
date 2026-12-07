@@ -1,124 +1,115 @@
+import fs from "node:fs";
+import path from "node:path";
 import React from "react";
-import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { formatIDR, getDict } from "./i18n";
+import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { formatIDR, formatTripDate, getDict, localizeDuration } from "./i18n";
 import type { Booking, BookingAddonItem, Locale, Package, SiteSettings, Vehicle } from "./types";
+
+const C = {
+  canvas: "#F8F6F1",
+  surface: "#FFFFFF",
+  warm: "#F2EFE8",
+  ink: "#161A18",
+  muted: "#5A625D",
+  faint: "#8A908B",
+  terracotta: "#C87A4B",
+  border: "#E6E1D6",
+  borderStrong: "#D2CBBC",
+};
 
 const styles = StyleSheet.create({
   page: {
-    backgroundColor: "#F8F6F1",
-    color: "#161A18",
-    padding: 36,
+    backgroundColor: C.canvas,
+    color: C.ink,
+    paddingTop: 44,
+    paddingBottom: 56,
+    paddingHorizontal: 48,
     fontFamily: "Helvetica",
-    fontSize: 10,
+    fontSize: 9.5,
+    lineHeight: 1.45,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#161A18",
-    paddingBottom: 14,
-    marginBottom: 18,
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  brandRow: { flexDirection: "row", alignItems: "center" },
+  logo: { width: 30, height: 28, marginRight: 9 },
+  brandName: { fontFamily: "Helvetica-Bold", fontSize: 10.5, letterSpacing: 1.6 },
+  brandSub: { fontSize: 6.8, letterSpacing: 2, color: C.terracotta, marginTop: 2 },
+  docType: { fontSize: 8, color: C.muted, textAlign: "right" },
+  code: { fontFamily: "Helvetica-Bold", fontSize: 15, textAlign: "right", marginTop: 3, letterSpacing: 0.4 },
+  status: {
+    marginTop: 6,
+    alignSelf: "flex-end",
+    fontSize: 7.5,
+    color: C.ink,
+    borderWidth: 0.75,
+    borderColor: C.ink,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingTop: 3,
+    paddingBottom: 2,
+    textAlign: "center",
   },
-  brandTitle: {
-    fontFamily: "Times-Roman",
-    fontSize: 22,
-    letterSpacing: 1,
-    color: "#161A18",
+  hero: { marginTop: 34, paddingBottom: 18, borderBottomWidth: 0.75, borderBottomColor: C.ink },
+  eyebrow: { fontSize: 8, color: C.muted },
+  title: { fontFamily: "Helvetica", fontSize: 24, letterSpacing: -0.6, marginTop: 6, lineHeight: 1.1 },
+  heroSub: { fontSize: 10, color: C.muted, marginTop: 6 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 },
+  cell: { width: "33.33%", paddingTop: 14, paddingRight: 12 },
+  cellLabel: { fontSize: 7.5, color: C.muted },
+  cellValue: { fontSize: 10, marginTop: 3 },
+  perf: {
+    marginTop: 24,
+    marginBottom: 22,
+    borderTopWidth: 0.75,
+    borderTopColor: C.borderStrong,
+    borderStyle: "dashed",
   },
-  brandSub: {
-    fontSize: 9,
-    color: "#4E5B52",
-    marginTop: 2,
-    letterSpacing: 1.5,
-  },
-  codeBox: {
-    alignItems: "flex-end",
-  },
-  codeLabel: {
-    fontSize: 8,
-    color: "#4E5B52",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  codeValue: {
-    fontFamily: "Courier-Bold",
-    fontSize: 14,
-    color: "#C87A4B",
-    marginTop: 2,
-  },
-  statusBadge: {
-    marginTop: 4,
-    backgroundColor: "#161A18",
-    color: "#F8F6F1",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    fontSize: 8,
-    letterSpacing: 0.8,
-  },
-  section: {
-    marginBottom: 14,
-    padding: 12,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E4DFD3",
-  },
-  sectionTitle: {
-    fontSize: 8,
-    color: "#4E5B52",
-    textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4DFD3",
-    paddingBottom: 4,
-  },
+  sectionTitle: { fontFamily: "Helvetica-Bold", fontSize: 9, marginBottom: 6 },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 5,
+    paddingVertical: 6,
+    borderTopWidth: 0.5,
+    borderTopColor: C.border,
   },
-  label: {
-    color: "#4A524D",
-    fontSize: 9,
-  },
-  value: {
-    color: "#161A18",
-    fontSize: 9.5,
-    fontFamily: "Helvetica-Bold",
-  },
-  mono: {
-    fontFamily: "Courier",
-    fontSize: 9,
-    color: "#161A18",
-  },
+  rowFirst: { borderTopWidth: 0 },
+  label: { color: C.muted, fontSize: 9.5 },
+  value: { fontSize: 9.5, textAlign: "right" },
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "#161A18",
     paddingTop: 8,
-    marginTop: 6,
+    marginTop: 2,
+    borderTopWidth: 0.75,
+    borderTopColor: C.ink,
   },
-  totalLabel: {
-    fontFamily: "Times-Bold",
-    fontSize: 12,
-    color: "#161A18",
-  },
-  totalValue: {
-    fontFamily: "Courier-Bold",
-    fontSize: 12,
-    color: "#C87A4B",
+  totalLabel: { fontFamily: "Helvetica-Bold", fontSize: 11 },
+  totalValue: { fontFamily: "Helvetica-Bold", fontSize: 11 },
+  cols: { flexDirection: "row", marginTop: 26 },
+  colLeft: { width: "58%", paddingRight: 24 },
+  colRight: { width: "42%" },
+  balanceBox: { backgroundColor: C.warm, borderRadius: 6, padding: 12 },
+  check: { flexDirection: "row", marginBottom: 5 },
+  checkBox: {
+    width: 7,
+    height: 7,
+    borderWidth: 0.75,
+    borderColor: C.borderStrong,
+    borderRadius: 1.5,
+    marginRight: 7,
+    marginTop: 2.5,
   },
   footer: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#E4DFD3",
+    position: "absolute",
+    left: 48,
+    right: 48,
+    bottom: 28,
     flexDirection: "row",
     justifyContent: "space-between",
-    fontSize: 8,
-    color: "#4E5B52",
+    fontSize: 7.5,
+    color: C.faint,
+    borderTopWidth: 0.5,
+    borderTopColor: C.border,
+    paddingTop: 8,
   },
 });
 
@@ -132,146 +123,140 @@ export interface EticketPdfData {
   locale: Locale;
 }
 
+function logoPath(): string | null {
+  try {
+    const p = path.join(process.cwd(), "public", "brand", "logo_e_mark.png");
+    return fs.existsSync(p) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.cell}>
+      <Text style={styles.cellLabel}>{label}</Text>
+      <Text style={styles.cellValue}>{value}</Text>
+    </View>
+  );
+}
+
+function Row({ label, value, first }: { label: string; value: string; first?: boolean }) {
+  return (
+    <View style={first ? [styles.row, styles.rowFirst] : styles.row}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
 function EticketDocument(data: EticketPdfData) {
   const { booking, pkg, vehicle, addons, crewName, settings, locale } = data;
   const t = getDict(locale);
-  const title = locale === "en" ? pkg.title_en : pkg.title_id;
+  const en = locale === "en";
+  const title = en ? pkg.title_en : pkg.title_id;
   const remaining = Math.max(0, booking.total_amount - booking.paid_amount);
+  const addonsSum = addons.reduce((s, a) => s + a.price_snapshot * a.qty, 0);
+  const logo = logoPath();
 
   return (
-    <Document title={`TRUCKVENTURE E-Ticket ${booking.booking_code}`}>
+    <Document title={`TRUCKVENTURE ${booking.booking_code}`} author="Truckventure Overland Bandung">
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
+          <View style={styles.brandRow}>
+            {logo ? <Image src={logo} style={styles.logo} /> : null}
+            <View>
+              <Text style={styles.brandName}>TRUCKVENTURE</Text>
+              <Text style={styles.brandSub}>OVERLAND · BANDUNG</Text>
+            </View>
+          </View>
           <View>
-            <Text style={styles.brandTitle}>TRUCKVENTURE</Text>
-            <Text style={styles.brandSub}>OVERLAND BANDUNG · BEYOND THE PAVED.</Text>
-            <Text style={{ fontSize: 8, color: "#4A524D", marginTop: 3 }}>
-              {settings.meeting_point_coords} · INVOICE &amp; E-TICKET
-            </Text>
-          </View>
-          <View style={styles.codeBox}>
-            <Text style={styles.codeLabel}>{locale === "en" ? "Booking Code" : "Kode Booking"}</Text>
-            <Text style={styles.codeValue}>{booking.booking_code}</Text>
-            <Text style={styles.statusBadge}>{t.statusLabels[booking.status].toUpperCase()}</Text>
+            <Text style={styles.docType}>Invoice & E-Ticket</Text>
+            <Text style={styles.code}>{booking.booking_code}</Text>
+            <Text style={styles.status}>{t.statusLabels[booking.status]}</Text>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {locale === "en" ? "Expedition Details" : "Detail Ekspedisi"}
+        <View style={styles.hero}>
+          <Text style={styles.eyebrow}>{en ? "Private 4x4 expedition" : "Ekspedisi privat 4x4"}</Text>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.heroSub}>
+            {formatTripDate(booking.trip_date, locale)} · {localizeDuration(pkg.duration_label, locale)}
           </Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Package" : "Paket Trip"}</Text>
-            <Text style={styles.value}>{title}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Departure Date" : "Tanggal Keberangkatan"}</Text>
-            <Text style={styles.mono}>{booking.trip_date}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Private Vehicle" : "Armada Privat"}</Text>
-            <Text style={styles.value}>
-              {vehicle.name} ({vehicle.plate_number})
-            </Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Guests" : "Jumlah Peserta"}</Text>
-            <Text style={styles.value}>{booking.pax_count} pax (Private 4x4)</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Driver / Guide" : "Driver / Guide"}</Text>
-            <Text style={styles.value}>{crewName || t.checkBooking.notAssignedYet}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Meeting Point</Text>
-            <Text style={styles.value}>{settings.meeting_point_name}</Text>
-          </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {locale === "en" ? "Guest & Safety Info" : "Data Tamu & Keselamatan"}
-          </Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Lead Guest" : "Nama Pemesan"}</Text>
-            <Text style={styles.value}>{booking.customer_name}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>WhatsApp</Text>
-            <Text style={styles.mono}>{booking.customer_phone}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Emergency Contact" : "Kontak Darurat"}</Text>
-            <Text style={styles.value}>{booking.emergency_contact}</Text>
-          </View>
+        <View style={styles.grid}>
+          <Cell label={en ? "Lead guest" : "Pemesan"} value={booking.customer_name} />
+          <Cell label={en ? "Guests" : "Peserta"} value={`${booking.pax_count} ${en ? "guests" : "orang"}`} />
+          <Cell label={en ? "Vehicle" : "Unit"} value={`${vehicle.name} · ${vehicle.plate_number}`} />
+          <Cell label="Driver / Guide" value={crewName || t.checkBooking.notAssignedYet} />
+          <Cell label="Meeting point" value={settings.meeting_point_name} />
+          <Cell label={en ? "Coordinates" : "Koordinat"} value={settings.meeting_point_coords} />
+          <Cell label="WhatsApp" value={booking.customer_phone} />
+          <Cell label={en ? "Emergency contact" : "Kontak darurat"} value={booking.emergency_contact} />
+          <Cell
+            label="Digital waiver"
+            value={`${en ? "Signed" : "Ditandatangani"} ${booking.waiver_signed_at.slice(0, 10)}`}
+          />
           {booking.dietary_notes ? (
-            <View style={styles.row}>
-              <Text style={styles.label}>{locale === "en" ? "Dietary Notes" : "Catatan Makanan"}</Text>
-              <Text style={styles.value}>{booking.dietary_notes}</Text>
-            </View>
+            <Cell label={en ? "Dietary notes" : "Catatan makanan"} value={booking.dietary_notes} />
           ) : null}
-          <View style={styles.row}>
-            <Text style={styles.label}>Digital Waiver</Text>
-            <Text style={styles.mono}>
-              Signed ({booking.waiver_signed_at.slice(0, 10)})
-            </Text>
-          </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {locale === "en" ? "Invoice Summary" : "Ringkasan Invoice"}
-          </Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>{title}</Text>
-            <Text style={styles.mono}>{formatIDR(booking.subtotal - addons.reduce((s, a) => s + a.price_snapshot * a.qty, 0))}</Text>
-          </View>
+        <View style={styles.perf} />
+
+        <View>
+          <Text style={styles.sectionTitle}>{en ? "Invoice" : "Rincian biaya"}</Text>
+          <Row first label={title} value={formatIDR(booking.subtotal - addonsSum)} />
           {addons.map((item) => (
-            <View style={styles.row} key={item.id}>
-              <Text style={styles.label}>
-                + {locale === "en" ? item.addon_name_en : item.addon_name_id} (x{item.qty})
-              </Text>
-              <Text style={styles.mono}>{formatIDR(item.price_snapshot * item.qty)}</Text>
-            </View>
+            <Row
+              key={item.id}
+              label={`${en ? item.addon_name_en : item.addon_name_id} × ${item.qty}`}
+              value={formatIDR(item.price_snapshot * item.qty)}
+            />
           ))}
           {booking.discount_amount > 0 ? (
-            <View style={styles.row}>
-              <Text style={styles.label}>
-                {locale === "en" ? "Promo Discount" : "Diskon Promo"} ({booking.promo_code})
-              </Text>
-              <Text style={styles.mono}>-{formatIDR(booking.discount_amount)}</Text>
-            </View>
+            <Row
+              label={`${en ? "Promo discount" : "Diskon promo"}${booking.promo_code ? ` (${booking.promo_code})` : ""}`}
+              value={`−${formatIDR(booking.discount_amount)}`}
+            />
+          ) : null}
+          {booking.voucher_discount ? (
+            <Row
+              label={`Gift voucher${booking.voucher_code ? ` (${booking.voucher_code})` : ""}`}
+              value={`−${formatIDR(booking.voucher_discount)}`}
+            />
           ) : null}
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>{locale === "en" ? "Total Amount" : "Total Biaya"}</Text>
+            <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>{formatIDR(booking.total_amount)}</Text>
           </View>
-          <View style={{ ...styles.row, marginTop: 6 }}>
-            <Text style={styles.label}>{locale === "en" ? "Paid Verified" : "Sudah Dibayar"}</Text>
-            <Text style={styles.mono}>{formatIDR(booking.paid_amount)}</Text>
+        </View>
+
+        <View style={styles.cols}>
+          <View style={styles.colLeft}>
+            <Text style={styles.sectionTitle}>{t.faq.checklistTitle}</Text>
+            {t.faq.checklist.map((item, i) => (
+              <View key={i} style={styles.check}>
+                <View style={styles.checkBox} />
+                <Text style={{ fontSize: 9, color: C.muted, flex: 1 }}>{item}</Text>
+              </View>
+            ))}
           </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{locale === "en" ? "Remaining Balance" : "Sisa Pelunasan"}</Text>
-            <Text style={styles.mono}>{formatIDR(remaining)}</Text>
+          <View style={styles.colRight}>
+            <View style={styles.balanceBox}>
+              <Row first label={en ? "Verified paid" : "Sudah dibayar"} value={formatIDR(booking.paid_amount)} />
+              <Row label={en ? "Balance due" : "Sisa pelunasan"} value={formatIDR(remaining)} />
+              <Text style={{ fontSize: 7.5, color: C.muted, marginTop: 6 }}>
+                {settings.bank_name} {settings.bank_account_number} · {settings.bank_account_holder}
+              </Text>
+            </View>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {locale === "en" ? "Guest Packing Checklist" : "Checklist Bawaan Tamu"}
-          </Text>
-          {t.faq.checklist.map((item, i) => (
-            <Text key={i} style={{ fontSize: 9, color: "#161A18", marginBottom: 3 }}>
-              [ ] {item}
-            </Text>
-          ))}
-        </View>
-
-        <View style={styles.footer}>
-          <Text>TRUCKVENTURE · Overland Bandung · WA +{settings.wa_admin_number}</Text>
-          <Text>
-            {settings.bank_name} {settings.bank_account_number}
-          </Text>
+        <View style={styles.footer} fixed>
+          <Text>Truckventure Overland Bandung · Beyond the Paved.</Text>
+          <Text>WA +{settings.wa_admin_number}</Text>
         </View>
       </Page>
     </Document>

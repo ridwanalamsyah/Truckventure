@@ -4,74 +4,85 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
+import { LocaleSwitch } from "@/components/SiteHeader";
+import { FLEET_IMAGES, PUBLIC_WA_NUMBER } from "@/lib/media";
+import { buildWaLink } from "@/lib/whatsapp";
 
 export default function LinksPage() {
-  const { locale, setLocale, t } = useLocale();
+  const { locale, t } = useLocale();
+  const en = locale === "en";
 
   const links = [
-    { href: "/booking", label: t.links.primaryCta, primary: true },
-    { href: "/cek-booking", label: t.links.checkCta, primary: false },
-    { href: "/voucher", label: "Digital Gift Voucher", primary: false },
-    { href: "/corporate", label: t.links.corpCta, primary: false },
-    { href: "/", label: t.links.homeCta, primary: false },
+    { href: "/booking", label: t.links.primaryCta, sub: en ? "Live Hilux & Jimny calendar" : "Kalender Hilux & Jimny real-time" },
+    { href: "/#paket", label: en ? "Trips & prices" : "Paket & harga", sub: en ? "From IDR 400K per vehicle" : "Mulai Rp 400K per unit" },
+    { href: "/cek-booking", label: t.links.checkCta },
+    { href: "/voucher", label: "Gift Voucher" },
+    { href: "/corporate", label: t.links.corpCta },
+    { href: "/field-notes", label: t.nav.journal },
   ];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--tv-canvas)] px-6 py-16">
-      <div className="w-full max-w-sm">
-        <div className="flex justify-end text-xs text-[var(--tv-ink-muted)]">
-          <button
-            type="button"
-            onClick={() => setLocale("id")}
-            className={locale === "id" ? "font-semibold text-[var(--tv-ink)]" : ""}
-          >
-            ID
-          </button>
-          <span className="mx-1.5">/</span>
-          <button
-            type="button"
-            onClick={() => setLocale("en")}
-            className={locale === "en" ? "font-semibold text-[var(--tv-ink)]" : ""}
-          >
-            EN
-          </button>
+    <div className="min-h-[100svh] bg-[var(--tv-canvas)]">
+      <div className="mx-auto flex min-h-[100svh] w-full max-w-[26rem] flex-col px-5 pb-[max(32px,env(safe-area-inset-bottom))] pt-5">
+        <div className="flex justify-end">
+          <LocaleSwitch />
         </div>
 
-        <div className="mt-4 flex flex-col items-center text-center">
+        <header className="mt-6 flex flex-col items-center text-center">
           <img
             src="/brand/logo_e_outro.png"
             alt="TRUCKVENTURE Overland Bandung"
-            className="h-20 w-auto object-contain"
+            width={600}
+            height={562}
+            className="h-32 w-auto"
           />
-          <p className="mt-4 text-xs text-[var(--tv-ink-muted)]">{t.links.subtitle}</p>
+          <p className="mt-5 max-w-[28ch] text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">{t.links.subtitle}</p>
+        </header>
+
+        <div className="mt-8 flex items-end justify-center gap-1 rounded-[var(--tv-radius)] bg-[var(--tv-surface-warm)] px-4 pb-3 pt-6">
+          <img src={FLEET_IMAGES.hilux} alt="Hilux" className="w-[56%] mix-blend-multiply" />
+          <img src={FLEET_IMAGES.jimny} alt="Jimny" className="w-[42%] mix-blend-multiply" />
         </div>
 
-        <div className="mt-10 space-y-3">
-          {links.map((item) => (
+        <nav className="mt-6 space-y-3">
+          {links.map((item, i) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`btn-tactile flex items-center justify-between rounded-full px-6 py-3.5 text-sm font-medium ${
-                item.primary
-                  ? "bg-[var(--tv-ink)] text-[var(--tv-canvas)] hover:opacity-85"
-                  : "border border-[var(--tv-border)] bg-[var(--tv-surface)] text-[var(--tv-ink)] hover:border-[var(--tv-ink)]"
+              className={`flex min-h-[60px] items-center justify-between gap-4 rounded-[var(--tv-radius)] px-5 py-3 transition-colors ${
+                i === 0
+                  ? "bg-[var(--tv-ink)] text-[var(--tv-canvas)] hover:bg-[#2a302d]"
+                  : "bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-[var(--tv-border)] hover:ring-[var(--tv-ink)]"
               }`}
             >
-              <span>{item.label}</span>
-              <ArrowUpRight className="h-4 w-4 shrink-0 opacity-70" />
+              <span className="min-w-0">
+                <span className="block text-[15px] font-medium leading-snug">{item.label}</span>
+                {item.sub && (
+                  <span className={`block text-[12px] ${i === 0 ? "text-[var(--tv-canvas)]/70" : "text-[var(--tv-ink-muted)]"}`}>
+                    {item.sub}
+                  </span>
+                )}
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60" />
             </Link>
           ))}
-
           <a
-            href="https://wa.me/6281220001100?text=Halo%20Admin%20Truckventure%2C%20saya%20mau%20tanya%20jadwal%20trip%204x4%20Bandung."
+            href={buildWaLink(
+              PUBLIC_WA_NUMBER,
+              en ? "Hi Truckventure, I'd like to ask about a 4x4 trip in Bandung." : "Halo Admin Truckventure, saya mau tanya jadwal trip 4x4 Bandung."
+            )}
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile flex items-center justify-between rounded-full border border-[var(--tv-border)] px-6 py-3.5 text-sm font-medium text-[var(--tv-ink-muted)] hover:border-[var(--tv-ink)] hover:text-[var(--tv-ink)]"
+            className="flex min-h-[60px] items-center justify-between gap-4 rounded-[var(--tv-radius)] px-5 text-[15px] font-medium text-[var(--tv-ink)] ring-1 ring-[var(--tv-border-strong)] ring-inset transition-colors hover:ring-[var(--tv-ink)]"
           >
-            <span>{t.links.waCta}</span>
-            <ArrowUpRight className="h-4 w-4 shrink-0 opacity-70" />
+            {t.links.waCta}
+            <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60" />
           </a>
-        </div>
+        </nav>
+
+        <p className="mt-auto pt-12 text-center text-[12px] text-[var(--tv-ink-faint)]">
+          Dago Giri, Bandung · Beyond the Paved.
+        </p>
       </div>
     </div>
   );

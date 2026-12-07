@@ -1,18 +1,35 @@
 @import "tailwindcss";
 
+/* ──────────────────────────────────────────────────────────────
+   TRUCKVENTURE · Overland Bandung — quiet-luxury design tokens
+   One sans family, disciplined scale, hairlines instead of boxes.
+   ────────────────────────────────────────────────────────────── */
+
 :root {
   --tv-canvas: #F8F6F1;
   --tv-surface: #FFFFFF;
   --tv-surface-warm: #F2EFE8;
   --tv-ink: #161A18;
   --tv-ink-muted: #5A625D;
+  --tv-ink-faint: #8A908B;
   --tv-olive: #4E5B52;
   --tv-terracotta: #C87A4B;
   --tv-sand: #C9B08C;
   --tv-border: #E6E1D6;
-  --tv-border-strong: #D2CBBCE6;
+  --tv-border-strong: #D2CBBC;
   --tv-danger: #9B3A2B;
   --tv-success: #2F5D46;
+
+  --tv-radius: 10px;
+  --tv-radius-sm: 6px;
+  --tv-header-h: 64px;
+  --tv-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --tv-header-h: 76px;
+  }
 }
 
 @theme inline {
@@ -21,55 +38,461 @@
   --color-surface-warm: var(--tv-surface-warm);
   --color-ink: var(--tv-ink);
   --color-ink-muted: var(--tv-ink-muted);
+  --color-ink-faint: var(--tv-ink-faint);
   --color-olive: var(--tv-olive);
   --color-terracotta: var(--tv-terracotta);
   --color-sand: var(--tv-sand);
   --color-border: var(--tv-border);
   --color-border-strong: var(--tv-border-strong);
+  --color-danger: var(--tv-danger);
+  --color-success: var(--tv-success);
   --font-sans: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--tv-header-h) + 16px);
   background-color: var(--tv-canvas);
   color: var(--tv-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--tv-canvas);
   color: var(--tv-ink);
-  font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01" on;
 }
 
-/* Clean minimalist display heading — zero condensed AI serif */
-.font-editorial {
-  font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+@media (min-width: 768px) {
+  body {
+    font-size: 16px;
+  }
 }
 
-.font-code {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+img,
+video,
+svg {
+  max-width: 100%;
 }
 
-/* Pure calm Alabaster surface (no diagonal lines or gradients) */
-.topo-surface {
-  background-color: var(--tv-canvas);
-}
-
-.btn-tactile {
-  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
-}
-
-.btn-tactile:active {
-  transform: translateY(1px);
+::selection {
+  background: var(--tv-ink);
+  color: var(--tv-canvas);
 }
 
 :focus-visible {
   outline: 1.5px solid var(--tv-ink);
   outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* ── Layout ─────────────────────────────────────────────── */
+  .tv-container {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+  .tv-container-narrow {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+  @media (min-width: 768px) {
+    .tv-container,
+    .tv-container-narrow {
+      padding-inline: 40px;
+    }
+  }
+
+  .tv-section {
+    padding-block: 88px;
+  }
+  @media (min-width: 768px) {
+    .tv-section {
+      padding-block: 136px;
+    }
+  }
+
+  .tv-page {
+    padding-top: 48px;
+    padding-bottom: 112px;
+  }
+  @media (min-width: 768px) {
+    .tv-page {
+      padding-top: 88px;
+      padding-bottom: 144px;
+    }
+  }
+
+  .tv-rule {
+    border-top: 1px solid var(--tv-border);
+  }
+
+  /* ── Type ───────────────────────────────────────────────── */
+  .tv-display {
+    font-size: clamp(2.375rem, 1.55rem + 3.6vw, 4.5rem);
+    line-height: 1.03;
+    letter-spacing: -0.038em;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  .tv-h1 {
+    font-size: clamp(2rem, 1.55rem + 1.9vw, 3.25rem);
+    line-height: 1.07;
+    letter-spacing: -0.032em;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  .tv-h2 {
+    font-size: clamp(1.625rem, 1.3rem + 1.35vw, 2.5rem);
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  .tv-h3 {
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    font-weight: 500;
+  }
+  @media (min-width: 768px) {
+    .tv-h3 {
+      font-size: 1.3125rem;
+    }
+  }
+  .tv-lead {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--tv-ink-muted);
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+  @media (min-width: 768px) {
+    .tv-lead {
+      font-size: 1.125rem;
+    }
+  }
+  .tv-body {
+    color: var(--tv-ink-muted);
+    max-width: 64ch;
+    text-wrap: pretty;
+  }
+  .tv-meta {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tv-ink-muted);
+  }
+  .tv-label {
+    display: block;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--tv-ink);
+  }
+  .tv-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--tv-ink-muted);
+  }
+  .tv-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: var(--tv-terracotta);
+  }
+  .tv-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" on;
+  }
+  .tv-code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    letter-spacing: 0;
+  }
+
+  /* ── Controls ───────────────────────────────────────────── */
+  .tv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color 180ms var(--tv-ease), color 180ms var(--tv-ease),
+      border-color 180ms var(--tv-ease), opacity 180ms var(--tv-ease), transform 120ms var(--tv-ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tv-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .tv-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .tv-btn-primary {
+    background: var(--tv-ink);
+    color: var(--tv-canvas);
+  }
+  .tv-btn-primary:hover:not(:disabled) {
+    background: #2a302d;
+  }
+  .tv-btn-secondary {
+    border: 1px solid var(--tv-border-strong);
+    background: var(--tv-surface);
+    color: var(--tv-ink);
+  }
+  .tv-btn-secondary:hover:not(:disabled) {
+    border-color: var(--tv-ink);
+  }
+  .tv-btn-ghost {
+    color: var(--tv-ink);
+    padding-inline: 4px;
+  }
+  .tv-btn-ghost:hover:not(:disabled) {
+    color: var(--tv-ink-muted);
+  }
+  .tv-btn-sm {
+    min-height: 44px;
+    padding-inline: 18px;
+    font-size: 13px;
+  }
+  .tv-btn-block {
+    width: 100%;
+  }
+
+  .tv-link {
+    color: var(--tv-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--tv-border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 160ms var(--tv-ease);
+  }
+  .tv-link:hover {
+    text-decoration-color: var(--tv-ink);
+  }
+
+  .tv-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--tv-border-strong);
+    border-radius: var(--tv-radius-sm);
+    background: var(--tv-surface);
+    color: var(--tv-ink);
+    font-size: 16px; /* prevents iOS zoom */
+    line-height: 1.4;
+    transition: border-color 160ms var(--tv-ease), box-shadow 160ms var(--tv-ease);
+    appearance: none;
+  }
+  .tv-input::placeholder {
+    color: var(--tv-ink-faint);
+  }
+  .tv-input:hover {
+    border-color: #bfb7a6;
+  }
+  .tv-input:focus {
+    outline: none;
+    border-color: var(--tv-ink);
+    box-shadow: 0 0 0 3px rgba(22, 26, 24, 0.07);
+  }
+  textarea.tv-input {
+    min-height: 112px;
+    resize: vertical;
+  }
+  select.tv-input {
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235A625D' stroke-width='1.5' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  .tv-input-compact {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+
+  /* Selectable option row (radio / checkbox look without boxes-in-boxes) */
+  .tv-option {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 14px 16px;
+    border: 1px solid var(--tv-border);
+    border-radius: var(--tv-radius);
+    background: var(--tv-surface);
+    text-align: left;
+    transition: border-color 160ms var(--tv-ease), background-color 160ms var(--tv-ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tv-option:hover {
+    border-color: var(--tv-border-strong);
+  }
+  .tv-option[data-selected="true"] {
+    border-color: var(--tv-ink);
+    box-shadow: inset 0 0 0 0.5px var(--tv-ink);
+  }
+  .tv-option:disabled {
+    cursor: not-allowed;
+    background: transparent;
+    opacity: 0.5;
+  }
+
+  .tv-dot {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--tv-border-strong);
+    border-radius: 999px;
+    background: var(--tv-surface);
+    transition: all 160ms var(--tv-ease);
+  }
+  .tv-dot[data-on="true"] {
+    border-color: var(--tv-ink);
+    background: var(--tv-ink);
+    color: var(--tv-canvas);
+  }
+  .tv-dot-square {
+    border-radius: 5px;
+  }
+
+  .tv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    border: 1px solid var(--tv-border);
+    color: var(--tv-ink-muted);
+    background: var(--tv-surface);
+  }
+  .tv-chip[data-tone="ok"] {
+    color: var(--tv-success);
+    border-color: rgba(47, 93, 70, 0.25);
+    background: rgba(47, 93, 70, 0.06);
+  }
+  .tv-chip[data-tone="warn"] {
+    color: #8e5330;
+    border-color: rgba(200, 122, 75, 0.35);
+    background: rgba(200, 122, 75, 0.08);
+  }
+  .tv-chip[data-tone="bad"] {
+    color: var(--tv-danger);
+    border-color: rgba(155, 58, 43, 0.25);
+    background: rgba(155, 58, 43, 0.05);
+  }
+  .tv-chip[data-tone="ink"] {
+    color: var(--tv-canvas);
+    border-color: var(--tv-ink);
+    background: var(--tv-ink);
+  }
+
+  .tv-panel {
+    border: 1px solid var(--tv-border);
+    border-radius: var(--tv-radius);
+    background: var(--tv-surface);
+  }
+
+  /* Definition list rows used in tickets, summaries & invoices */
+  .tv-dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--tv-border);
+  }
+  .tv-dl > div:first-child {
+    border-top: 0;
+  }
+  .tv-dl dt {
+    font-size: 14px;
+    color: var(--tv-ink-muted);
+  }
+  .tv-dl dd {
+    font-size: 14px;
+    color: var(--tv-ink);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tv-skeleton {
+    background: linear-gradient(90deg, var(--tv-surface-warm) 0%, #ebe7de 50%, var(--tv-surface-warm) 100%);
+    background-size: 200% 100%;
+    animation: tv-shimmer 1.4s linear infinite;
+    border-radius: var(--tv-radius);
+  }
+}
+
+@keyframes tv-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes tv-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tv-fade-up {
+  animation: tv-fade-up 420ms var(--tv-ease) both;
+}
+
+/* Hide native number spinners in compact admin fields */
+input[type="number"].tv-input::-webkit-outer-spin-button,
+input[type="number"].tv-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

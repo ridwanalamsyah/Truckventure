@@ -1,0 +1,40 @@
+/**
+ * Curated media manifest.
+ *
+ * Only list files that physically exist in /public. Sections that depend on field
+ * footage or photos render automatically once entries are added here, and stay
+ * hidden (no fake stock imagery) while the list is empty.
+ *
+ * Recommended source clips: truckventure-remotion/public/real_batch*, real_reel1.
+ * Export hero loop as H.264 MP4, 1280px wide, 6–10 s, muted, < 3 MB, plus a JPG poster.
+ */
+
+export const PUBLIC_WA_NUMBER = "6281220001100";
+
+export interface HeroMedia {
+  video: string; // e.g. "/media/hero-loop.mp4"
+  poster: string; // e.g. "/media/hero-poster.jpg"
+  alt_id: string;
+  alt_en: string;
+}
+
+export interface GalleryPhoto {
+  src: string; // e.g. "/media/gallery-01.jpg"
+  w: number;
+  h: number;
+  caption_id: string;
+  caption_en: string;
+}
+
+export const HERO_MEDIA: HeroMedia | null = null;
+
+export const GALLERY: GalleryPhoto[] = [];
+
+export const FLEET_IMAGES = {
+  hilux: "/media/hilux_official.png",
+  jimny: "/media/jimny_official.png",
+} as const;
+
+export function fleetImageFor(vehicleId: string): string {
+  return vehicleId.includes("jimny") ? FLEET_IMAGES.jimny : FLEET_IMAGES.hilux;
+}
