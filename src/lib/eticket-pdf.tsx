@@ -278,6 +278,79 @@ function EticketDocument(data: EticketPdfData) {
   );
 }
 
+function escapePdfText(s: string): string {
+  return s
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function buildFallbackPdfBuffer(data: EticketPdfData): Buffer {
+  const { booking, pkg, vehicle, crewName, settings, locale } = data;
+  const title = locale === "en" ? pkg.title_en : pkg.title_id;
+  const remaining = Math.max(0, booking.total_amount - booking.paid_amount);
+
+  const lines = [
+    "TRUCKVENTURE - OVERLAND BANDUNG (Beyond the Paved.)",
+    `INVOICE & E-TICKET  |  ${booking.booking_code}  |  STATUS: ${booking.status.toUpperCase()}`,
+    "------------------------------------------------------------------------",
+    `Package          : ${title}`,
+    `Departure Date   : ${booking.trip_date}`,
+    `Private Vehicle  : ${vehicle.name} (${vehicle.plate_number})`,
+    `Guests           : ${booking.pax_count} pax (Private 4x4)`,
+    `Driver / Guide   : ${crewName || "Confirmed on D-1 via WhatsApp"}`,
+    `Meeting Point    : ${settings.meeting_point_name}`,
+    "------------------------------------------------------------------------",
+    `Lead Guest       : ${booking.customer_name}`,
+    `WhatsApp         : ${booking.customer_phone}`,
+    `Emergency Contact: ${booking.emergency_contact}`,
+    `Digital Waiver   : Signed (${booking.waiver_signed_at.slice(0, 10)})`,
+    "------------------------------------------------------------------------",
+    `Total Amount     : ${formatIDR(booking.total_amount)}`,
+    `Paid Verified    : ${formatIDR(booking.paid_amount)}`,
+    `Remaining Balance: ${formatIDR(remaining)}`,
+    "------------------------------------------------------------------------",
+    `Bank Transfer    : ${settings.bank_name} ${settings.bank_account_number} (${settings.bank_account_holder})`,
+    `Admin WhatsApp   : +${settings.wa_admin_number}`,
+  ];
+
+  const streamOps = [
+    "BT",
+    "/F1 11 Tf",
+    "48 770 Td",
+    "18 TL",
+    ...lines.map((line, i) => `${i === 0 ? "" : "T* "}(${escapePdfText(line)}) Tj`),
+    "ET",
+  ].join("\n");
+
+  const objects: string[] = [
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj",
+    "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier >> endobj",
+    `5 0 obj << /Length ${Buffer.byteLength(streamOps, "utf-8")} >> stream\n${streamOps}\nendstream endobj`,
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(Buffer.byteLength(pdf, "utf-8"));
+    pdf += `${obj}\n`;
+  }
+  const xrefPos = Buffer.byteLength(pdf, "utf-8");
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+  return Buffer.from(pdf, "utf-8");
+}
+
 export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buffer> {
-  return renderToBuffer(EticketDocument(data));
+  try {
+    return await renderToBuffer(EticketDocument(data));
+  } catch {
+    return buildFallbackPdfBuffer(data);
+  }
 }

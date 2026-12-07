@@ -3,6 +3,9 @@ import { expireOverdueHolds, readDb } from "@/lib/store";
 import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
 import type { Locale } from "@/lib/types";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ code: string }> }
