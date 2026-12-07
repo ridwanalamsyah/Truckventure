@@ -22,6 +22,7 @@ export async function PATCH(req: NextRequest) {
         if (body.title_en !== undefined) target.title_en = String(body.title_en);
         if (body.base_price_weekday !== undefined) target.base_price_weekday = Math.max(0, Number(body.base_price_weekday));
         if (body.base_price_weekend !== undefined) target.base_price_weekend = Math.max(0, Number(body.base_price_weekend));
+        if (body.price_unit === "pax" || body.price_unit === "group") target.price_unit = body.price_unit;
         if (body.is_active !== undefined) target.is_active = Boolean(body.is_active);
         return target;
       },

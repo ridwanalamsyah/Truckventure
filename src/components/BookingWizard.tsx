@@ -8,6 +8,7 @@ import { PaymentStage } from "./booking/PaymentStage";
 import { SignaturePad, type SignaturePadHandle } from "./booking/SignaturePad";
 import { fmt, formatIDR, formatTripDate, isWeekendOrHighSeason, localizeDuration } from "@/lib/i18n";
 import { fleetImageFor } from "@/lib/media";
+import { packageTotal, priceUnitOf, unitSuffix } from "@/lib/pricing";
 import type { Addon, Booking, Package, PaymentScheme, SiteSettings, Vehicle } from "@/lib/types";
 
 interface AvailabilityVehicle {
@@ -95,7 +96,9 @@ export function BookingWizard({
     [packages, packageId]
   );
   const isWeekend = useMemo(() => isWeekendOrHighSeason(tripDate), [tripDate]);
-  const basePrice = activePackage ? (isWeekend ? activePackage.base_price_weekend : activePackage.base_price_weekday) : 0;
+  const unitPrice = activePackage ? (isWeekend ? activePackage.base_price_weekend : activePackage.base_price_weekday) : 0;
+  const isGroupPrice = activePackage ? priceUnitOf(activePackage) === "group" : false;
+  const basePrice = activePackage ? packageTotal(activePackage, unitPrice, paxCount) : 0;
 
   const addonsTotal = useMemo(
     () =>
@@ -331,6 +334,7 @@ export function BookingWizard({
                             </span>
                             <span className="tv-num text-[15px] text-[var(--tv-ink)]">
                               {formatIDR(pkg.base_price_weekday)}
+                              <span className="text-[13px] text-[var(--tv-ink-muted)]"> {unitSuffix(pkg, locale)}</span>
                             </span>
                           </span>
                           <span className="mt-1 flex flex-wrap justify-between gap-x-4 text-[13px] text-[var(--tv-ink-muted)]">
@@ -380,11 +384,22 @@ export function BookingWizard({
                   </div>
                 </div>
                 <p className="mt-4 flex items-baseline justify-between text-[14px] text-[var(--tv-ink-muted)]">
-                  <span>{b.splitCalc}</span>
-                  <span className="tv-num text-[17px] font-medium text-[var(--tv-ink)]">
-                    ≈ {formatIDR(splitPerPerson)}
-                    <span className="text-[13px] font-normal text-[var(--tv-ink-muted)]"> / {b.person}</span>
-                  </span>
+                  {isGroupPrice ? (
+                    <>
+                      <span>{b.splitCalc}</span>
+                      <span className="tv-num text-[17px] font-medium text-[var(--tv-ink)]">
+                        ≈ {formatIDR(splitPerPerson)}
+                        <span className="text-[13px] font-normal text-[var(--tv-ink-muted)]"> / {b.person}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="tv-num">
+                        {formatIDR(unitPrice)} × {paxCount} {b.person}
+                      </span>
+                      <span className="tv-num text-[17px] font-medium text-[var(--tv-ink)]">{formatIDR(basePrice)}</span>
+                    </>
+                  )}
                 </p>
               </section>
 
@@ -699,7 +714,7 @@ export function BookingWizard({
               <div className={`min-w-0 flex-1 leading-tight lg:hidden ${step === 3 ? "hidden" : ""}`}>
                 <p className="tv-num truncate text-[15px] font-medium text-[var(--tv-ink)]">{formatIDR(afterVoucher)}</p>
                 <p className="tv-num truncate text-[12px] text-[var(--tv-ink-muted)]">
-                  ≈ {formatIDR(splitPerPerson)} / {b.person}
+                  {isGroupPrice ? `≈ ${formatIDR(splitPerPerson)} / ${b.person}` : `${formatIDR(unitPrice)} × ${paxCount} ${b.person}`}
                 </p>
               </div>
               <span className="hidden flex-1 lg:block" />
@@ -739,7 +754,10 @@ export function BookingWizard({
 
                   <dl className="tv-dl mt-6 border-t border-[var(--tv-border)]">
                     <div>
-                      <dt>{isWeekend ? b.weekendTag : b.weekdayTag}</dt>
+                      <dt>
+                        {isWeekend ? b.weekendTag : b.weekdayTag}
+                        {!isGroupPrice && <span className="tv-num"> · {formatIDR(unitPrice)} × {paxCount}</span>}
+                      </dt>
                       <dd>{formatIDR(basePrice)}</dd>
                     </div>
                     {selectedAddons.map((id) => {
@@ -762,10 +780,12 @@ export function BookingWizard({
                       <dt className="!text-[var(--tv-ink)]">{b.total}</dt>
                       <dd className="text-[18px] font-medium">{formatIDR(afterVoucher)}</dd>
                     </div>
-                    <div>
-                      <dt>{b.perPersonShort}</dt>
-                      <dd>≈ {formatIDR(splitPerPerson)}</dd>
-                    </div>
+                    {isGroupPrice && (
+                      <div>
+                        <dt>{b.perPersonShort}</dt>
+                        <dd>≈ {formatIDR(splitPerPerson)}</dd>
+                      </div>
+                    )}
                     {step === 3 && (
                       <div>
                         <dt>{b.dueNow}</dt>

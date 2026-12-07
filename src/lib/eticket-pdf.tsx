@@ -206,7 +206,7 @@ function EticketDocument(data: EticketPdfData) {
 
         <View>
           <Text style={styles.sectionTitle}>{en ? "Invoice" : "Rincian biaya"}</Text>
-          <Row first label={title} value={formatIDR(booking.subtotal - addonsSum)} />
+          <Row first label={`${title} · ${booking.pax_count} ${en ? "guests" : "orang"}`} value={formatIDR(booking.subtotal - addonsSum)} />
           {addons.map((item) => (
             <Row
               key={item.id}

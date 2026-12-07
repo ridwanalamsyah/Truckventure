@@ -52,8 +52,8 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
     });
 
     expect(first.booking.status).toBe("pending_payment");
-    expect(first.booking.total_amount).toBe(400000);
-    expect(first.due_now).toBe(120000); // 30% DP
+    expect(first.booking.total_amount).toBe(1600000); // Rp 400K / orang × 4
+    expect(first.due_now).toBe(480000); // 30% DP
 
     // Second attempt 30 mins later on same vehicle & date MUST fail with BookingConflictError
     const t30m = new Date(t0.getTime() + 30 * 60 * 1000);
@@ -177,9 +177,9 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
       payment_scheme: "full",
       promo_code: "WEEKDAY10",
     });
-    expect(weekdayBooking.booking.subtotal).toBe(400000);
-    expect(weekdayBooking.booking.discount_amount).toBe(40000);
-    expect(weekdayBooking.booking.total_amount).toBe(360000);
+    expect(weekdayBooking.booking.subtotal).toBe(1600000); // Rp 400K / orang × 4
+    expect(weekdayBooking.booking.discount_amount).toBe(160000);
+    expect(weekdayBooking.booking.total_amount).toBe(1440000);
 
     // 2026-12-26 is Saturday (Weekend)
     await expect(
@@ -261,7 +261,7 @@ describe("Phase 2 Scale-Up: Referral Commission, Gift Voucher & ICS Calendar Syn
     const first = await createBookingAtomic({
       package_id: "pkg-fullday",
       vehicle_id: "veh-hilux-01",
-      trip_date: "2026-12-24", // Weekday Rp 1.150.000
+      trip_date: "2026-12-24", // Weekday Rp 850.000 / orang × 4 = Rp 3.400.000
       pax_count: 4,
       addon_ids: [],
       customer_name: "Tamu Referral & Voucher",
@@ -274,10 +274,10 @@ describe("Phase 2 Scale-Up: Referral Commission, Gift Voucher & ICS Calendar Syn
     });
 
     expect(first.booking.referral_code).toBe("DAGOVILLA");
-    expect(first.booking.referral_commission).toBe(115000); // 10% of 1.150.000
+    expect(first.booking.referral_commission).toBe(340000); // 10% of 3.400.000
     expect(first.booking.voucher_code).toBe("GIFT-BDG-500");
     expect(first.booking.voucher_discount).toBe(500000);
-    expect(first.booking.total_amount).toBe(650000);
+    expect(first.booking.total_amount).toBe(2900000);
 
     // Re-using the same redeemed voucher must fail
     await expect(

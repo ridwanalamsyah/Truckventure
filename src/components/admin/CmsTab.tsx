@@ -17,15 +17,25 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
     <div className="space-y-8">
       <PanelHeader title="Konten, promo & pengaturan" />
 
-      <Block title="Harga paket" sub="Weekday & weekend per unit. Tersimpan saat kolom ditinggalkan.">
+      <Block title="Harga paket" sub="Harga per orang (dikali jumlah peserta) atau harga flat per grup. Tersimpan otomatis saat kolom ditinggalkan.">
         <ul>
           {data.packages.map((pkg, i) => (
             <li
               key={pkg.id}
-              className={`grid gap-3 py-4 md:grid-cols-[1fr_11rem_11rem] md:items-end md:gap-4 ${i > 0 ? "border-t border-[var(--tv-border)]" : "pt-0"}`}
+              className={`grid gap-3 py-4 md:grid-cols-[1fr_10rem_11rem_11rem] md:items-end md:gap-4 ${i > 0 ? "border-t border-[var(--tv-border)]" : "pt-0"}`}
             >
               <p className="text-[15px] font-medium text-[var(--tv-ink)] md:pb-3">{pkg.title_id}</p>
               <div className="grid grid-cols-2 gap-3 md:contents">
+                <Field label="Satuan harga" className="col-span-2 md:col-span-1">
+                  <select
+                    defaultValue={pkg.price_unit ?? "pax"}
+                    onChange={(e) => actions.savePackagePrice(pkg, pkg.base_price_weekday, pkg.base_price_weekend, e.target.value as "pax" | "group")}
+                    className={inputCls}
+                  >
+                    <option value="pax">Per orang</option>
+                    <option value="group">Per grup (flat)</option>
+                  </select>
+                </Field>
                 <Field label="Weekday (Rp)">
                   <input
                     type="number"

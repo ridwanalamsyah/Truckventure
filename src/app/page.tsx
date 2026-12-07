@@ -10,5 +10,5 @@ export default async function HomePage() {
   const packages = db.packages.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
   const approvedReviews = db.reviews.filter((r) => r.status === "approved").slice(0, 6);
 
-  return <HomeClient packages={packages} vehicles={db.vehicles} reviews={approvedReviews} />;
+  return <HomeClient packages={packages} reviews={approvedReviews} />;
 }

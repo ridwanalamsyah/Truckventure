@@ -659,10 +659,22 @@ img[src$="hilux_official.png"] {
 }
 
 /* ── Photo hero ────────────────────────────────────────── */
+/* The hero slides up under the (transparent) sticky header */
 .tv-hero {
-  height: calc(100svh - var(--tv-header-h));
-  min-height: 560px;
-  max-height: 920px;
+  margin-top: calc(var(--tv-header-h) * -1);
+  height: 100svh;
+  min-height: 600px;
+  max-height: 960px;
+}
+.tv-under-header {
+  margin-top: calc(var(--tv-header-h) * -1);
+}
+.tv-intro-img {
+  animation: tv-intro-push 2400ms var(--tv-ease) both;
+}
+@keyframes tv-intro-push {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
 }
 .tv-hero-slide {
   position: absolute;

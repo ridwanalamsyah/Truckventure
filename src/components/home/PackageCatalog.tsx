@@ -5,17 +5,9 @@ import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { fmt, formatIDR, localizeDuration, localizeElevation } from "@/lib/i18n";
+import { packagePhoto } from "@/lib/media";
+import { priceUnitOf, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
-
-function shortIDR(n: number, locale: "id" | "en") {
-  if (n >= 1_000_000) {
-    const v = (n / 1_000_000).toLocaleString(locale === "en" ? "en-US" : "id-ID", {
-      maximumFractionDigits: 2,
-    });
-    return locale === "en" ? `IDR ${v}M` : `Rp ${v} jt`;
-  }
-  return locale === "en" ? `IDR ${Math.round(n / 1000)}K` : `Rp ${Math.round(n / 1000)}K`;
-}
 
 export function PackageCatalog({ packages }: { packages: Package[] }) {
   const { locale, t } = useLocale();
@@ -29,7 +21,7 @@ export function PackageCatalog({ packages }: { packages: Package[] }) {
         <span className="col-span-6">{ps.eyebrow}</span>
         <span className="col-span-2">{ps.weekday}</span>
         <span className="col-span-2">Weekend</span>
-        <span className="col-span-2 text-right">{ps.perUnit}</span>
+        <span className="col-span-2 text-right">&nbsp;</span>
       </div>
 
       <ul className="border-b border-[var(--tv-border)] max-md:border-t">
@@ -39,12 +31,19 @@ export function PackageCatalog({ packages }: { packages: Package[] }) {
           const badge = locale === "en" ? pkg.badge_en : pkg.badge_id;
           const inclusions = locale === "en" ? pkg.inclusions_en : pkg.inclusions_id;
           const isOpen = open === pkg.id;
-          const split = Math.round(pkg.base_price_weekday / pkg.max_pax);
+          const ph = packagePhoto(pkg.slug);
+          const perPax = priceUnitOf(pkg) === "pax";
 
           return (
             <li key={pkg.id} className="border-t border-[var(--tv-border)] first:border-t-0">
               <div className="grid gap-6 py-8 md:grid-cols-12 md:gap-8 md:py-10">
-                <div className="md:col-span-6">
+                <img
+                  src={ph.sm}
+                  alt={locale === "en" ? ph.caption_en : ph.caption_id}
+                  loading="lazy"
+                  className="hidden aspect-[4/3] w-full rounded-[10px] object-cover md:col-span-2 md:block"
+                />
+                <div className="md:col-span-4">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <h3 className="tv-h3 text-[var(--tv-ink)]">{title}</h3>
                     {badge && !/^(mulai|from)/i.test(badge) && <span className="tv-chip">{badge}</span>}
@@ -58,11 +57,13 @@ export function PackageCatalog({ packages }: { packages: Package[] }) {
 
                 {/* Prices — two columns on mobile, table columns on desktop */}
                 <div className="grid grid-cols-2 gap-6 md:col-span-4 md:gap-8">
-                  <PriceCell label={ps.weekday} value={pkg.base_price_weekday} />
-                  <PriceCell label="Weekend" value={pkg.base_price_weekend} />
-                  <p className="col-span-2 -mt-2 text-[13px] text-[var(--tv-ink-muted)]">
-                    {fmt(ps.splitHint, { x: shortIDR(split, locale), n: pkg.max_pax })}
-                  </p>
+                  <PriceCell label={ps.weekday} value={pkg.base_price_weekday} suffix={unitSuffix(pkg, locale)} />
+                  <PriceCell label="Weekend" value={pkg.base_price_weekend} suffix={unitSuffix(pkg, locale)} />
+                  {perPax && (
+                    <p className="col-span-2 -mt-2 text-[13px] text-[var(--tv-ink-muted)]">
+                      {fmt(ps.splitHint, { x: shortIDR(pkg.base_price_weekday * pkg.max_pax, locale), n: pkg.max_pax })}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-4 md:col-span-2 md:flex-col md:items-end md:justify-start">
@@ -148,13 +149,14 @@ export function PackageCatalog({ packages }: { packages: Package[] }) {
   );
 }
 
-function PriceCell({ label, value }: { label: string; value: number }) {
+function PriceCell({ label, value, suffix }: { label: string; value: number; suffix: string }) {
   return (
     <div>
       <span className="block text-[13px] text-[var(--tv-ink-muted)] md:hidden">{label}</span>
       <span className="tv-num mt-1 block text-[18px] font-medium tracking-[-0.01em] text-[var(--tv-ink)] md:mt-0 md:text-[19px]">
         {formatIDR(value)}
       </span>
+      <span className="mt-0.5 block text-[12px] text-[var(--tv-ink-muted)]">{suffix}</span>
     </div>
   );
 }

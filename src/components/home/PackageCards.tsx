@@ -6,17 +6,10 @@ import { ArrowRight, X } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { fmt, localizeDuration, localizeElevation } from "@/lib/i18n";
 import { packagePhoto } from "@/lib/media";
+import { fromPrice, priceUnitOf, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
 
-function shortIDR(n: number, locale: "id" | "en") {
-  if (n >= 1_000_000) {
-    const v = (n / 1_000_000).toLocaleString(locale === "en" ? "en-US" : "id-ID", { maximumFractionDigits: 2 });
-    return locale === "en" ? `IDR ${v}M` : `Rp ${v} jt`;
-  }
-  return locale === "en" ? `IDR ${Math.round(n / 1000)}K` : `Rp ${Math.round(n / 1000)}K`;
-}
-
-/** Mobile package rail: photo cards you swipe through, details in a bottom sheet. */
+/** Package cards: a swipe rail on phones, a grid on larger screens. Details open in a sheet. */
 export function PackageCards({ packages }: { packages: Package[] }) {
   const { locale, t } = useLocale();
   const ps = t.packagesSection;
@@ -36,34 +29,38 @@ export function PackageCards({ packages }: { packages: Package[] }) {
 
   return (
     <>
-      <ul className="tv-rail">
+      <ul className="tv-rail md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-4">
         {packages.map((pkg) => {
           const title = locale === "en" ? pkg.title_en : pkg.title_id;
           const badge = locale === "en" ? pkg.badge_en : pkg.badge_id;
           const ph = packagePhoto(pkg.slug);
           return (
-            <li key={pkg.id} className="w-[80%] max-w-[320px]">
-              <article className="overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
-                <div className="relative aspect-[4/3]">
-                  <img src={ph.sm} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <li key={pkg.id} className="w-[80%] max-w-[320px] md:w-auto md:max-w-none">
+              <article className="group flex h-full flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  <img
+                    src={ph.sm}
+                    alt={locale === "en" ? ph.caption_en : ph.caption_id}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  />
                   {badge && !/^(mulai|from)/i.test(badge) && (
                     <span className="absolute left-3 top-3 rounded-full bg-[var(--tv-canvas)] px-2.5 py-1 text-[12px] font-medium text-[var(--tv-ink)]">
                       {badge}
                     </span>
                   )}
                 </div>
-                <div className="p-4">
+                <div className="flex flex-1 flex-col p-4">
                   <h3 className="text-[17px] font-medium leading-snug tracking-[-0.01em] text-[var(--tv-ink)]">{title}</h3>
                   <p className="tv-meta mt-1">
                     {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}
                   </p>
-                  <p className="mt-3 flex items-baseline gap-2">
+                  <p className="mt-auto flex items-baseline gap-1.5 pt-3">
+                    <span className="text-[13px] text-[var(--tv-ink-muted)]">{t.pages.from}</span>
                     <span className="tv-num text-[19px] font-medium text-[var(--tv-ink)]">
-                      {shortIDR(pkg.base_price_weekday, locale)}
+                      {shortIDR(fromPrice(pkg), locale)}
                     </span>
-                    <span className="text-[13px] text-[var(--tv-ink-muted)]">
-                      / unit · ≈ {shortIDR(Math.round(pkg.base_price_weekday / pkg.max_pax), locale)}/{locale === "en" ? "guest" : "org"}
-                    </span>
+                    <span className="text-[13px] text-[var(--tv-ink-muted)]">{unitSuffix(pkg, locale)}</span>
                   </p>
                   <div className="mt-4 flex items-center gap-2">
                     <Link
@@ -105,7 +102,7 @@ export function PackageCards({ packages }: { packages: Package[] }) {
           role="dialog"
           aria-modal="true"
           aria-label={sheet ? (locale === "en" ? sheet.title_en : sheet.title_id) : undefined}
-          className={`absolute inset-x-0 bottom-0 max-h-[86svh] overflow-y-auto rounded-t-[18px] bg-[var(--tv-canvas)] px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-3 transition-transform duration-400 ease-[cubic-bezier(0.22,0.61,0.36,1)] ${
+          className={`absolute inset-x-0 bottom-0 mx-auto max-h-[86svh] max-w-[640px] overflow-y-auto rounded-t-[18px] bg-[var(--tv-canvas)] px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-3 transition-transform duration-400 ease-[cubic-bezier(0.22,0.61,0.36,1)] ${
             sheet ? "translate-y-0" : "translate-y-full"
           }`}
         >
@@ -137,10 +134,19 @@ export function PackageCards({ packages }: { packages: Package[] }) {
                 ].map(([k, v]) => (
                   <div key={k as string} className="rounded-[10px] bg-[var(--tv-surface-warm)] px-3 py-2.5">
                     <dt className="text-[12px] text-[var(--tv-ink-muted)]">{k}</dt>
-                    <dd className="tv-num mt-0.5 text-[16px] font-medium">{shortIDR(v as number, locale)}</dd>
+                    <dd className="tv-num mt-0.5 text-[16px] font-medium">
+                      {shortIDR(v as number, locale)}
+                      <span className="text-[12px] font-normal text-[var(--tv-ink-muted)]"> {unitSuffix(sheet, locale)}</span>
+                    </dd>
                   </div>
                 ))}
               </dl>
+
+              {priceUnitOf(sheet) === "pax" && (
+                <p className="mt-2 text-[13px] text-[var(--tv-ink-muted)]">
+                  {fmt(ps.splitHint, { x: shortIDR(sheet.base_price_weekday * sheet.max_pax, locale), n: sheet.max_pax })}
+                </p>
+              )}
 
               <p className="tv-label mt-6">{ps.included}</p>
               <ul className="mt-3 space-y-2">

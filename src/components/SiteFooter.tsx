@@ -15,13 +15,15 @@ export function SiteFooter() {
   if (pathname === "/links" || pathname.startsWith("/admin")) return null;
 
   const explore = [
-    { href: "/#paket", label: t.nav.packages },
+    { href: "/paket", label: t.nav.packages },
+    { href: "/armada", label: t.nav.fleet },
+    { href: "/faq", label: t.nav.faq },
     { href: "/booking", label: t.nav.booking },
     { href: "/cek-booking", label: t.nav.checkBooking },
-    { href: "/voucher", label: t.nav.voucher },
   ];
   const more = [
     { href: "/field-notes", label: t.nav.journal },
+    { href: "/voucher", label: t.nav.voucher },
     { href: "/corporate", label: "Corporate & Gathering" },
     { href: "/review", label: t.nav.review },
     { href: "/links", label: "Links" },

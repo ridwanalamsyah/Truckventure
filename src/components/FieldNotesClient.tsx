@@ -97,8 +97,8 @@ export function FieldNoteDetailClient({ note }: { note: FieldNote }) {
           </p>
           <p className="tv-body mt-2 text-[15px]">
             {en
-              ? "Private 4x4 from IDR 400K per vehicle, with live Hilux & Jimny availability."
-              : "Trip privat 4x4 mulai Rp 400K per unit, ketersediaan Hilux & Jimny real-time."}
+              ? "Private 4x4 trips from IDR 400K per guest, with live Hilux & Jimny availability."
+              : "Trip 4x4 privat mulai Rp 400K per orang, ketersediaan Hilux & Jimny real-time."}
           </p>
           <Link href="/booking" className="tv-btn tv-btn-primary mt-6">
             {en ? "Check dates" : "Cek jadwal"}

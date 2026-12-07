@@ -14,7 +14,7 @@ export default function LinksPage() {
 
   const links = [
     { href: "/booking", label: t.links.primaryCta, sub: en ? "Live Hilux & Jimny calendar" : "Kalender Hilux & Jimny real-time" },
-    { href: "/#paket", label: en ? "Trips & prices" : "Paket & harga", sub: en ? "From IDR 400K per vehicle" : "Mulai Rp 400K per unit" },
+    { href: "/paket", label: en ? "Trips & prices" : "Paket & harga", sub: en ? "From IDR 400K per guest" : "Mulai Rp 400K per orang" },
     { href: "/cek-booking", label: t.links.checkCta },
     { href: "/voucher", label: "Gift Voucher" },
     { href: "/corporate", label: t.links.corpCta },

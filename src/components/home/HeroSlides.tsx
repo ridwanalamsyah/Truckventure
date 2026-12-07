@@ -58,7 +58,7 @@ export function HeroSlides() {
           ))
         )}
         {/* Legibility scrim — ink only, bottom-weighted */}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(22,26,24,0.28)_0%,rgba(22,26,24,0)_32%,rgba(22,26,24,0.12)_55%,rgba(22,26,24,0.78)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(22,26,24,0.5)_0%,rgba(22,26,24,0)_26%,rgba(22,26,24,0.1)_55%,rgba(22,26,24,0.8)_100%)]" />
       </div>
 
       <div className="tv-container flex h-full flex-col justify-end pb-8 pt-24 md:pb-14">
@@ -86,12 +86,12 @@ export function HeroSlides() {
             {t.hero.ctaShort}
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <a
-            href="#paket"
+          <Link
+            href="/paket"
             className="inline-flex min-h-[44px] items-center text-[15px] underline decoration-[rgba(248,246,241,0.5)] underline-offset-[6px] hover:decoration-[var(--tv-canvas)]"
           >
             {t.hero.ctaSecondary}
-          </a>
+          </Link>
         </div>
 
         {/* Slide controls + caption */}

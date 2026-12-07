@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
+import { packageTotal } from "./pricing";
 import { isWeekendOrHighSeason } from "./i18n";
 import type {
   AuditLog,
@@ -286,9 +287,10 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
     }
 
     // 3. Pricing calculation (Weekday vs Weekend)
-    const basePrice = isWeekendOrHighSeason(input.trip_date)
+    const unitPrice = isWeekendOrHighSeason(input.trip_date)
       ? pkg.base_price_weekend
       : pkg.base_price_weekday;
+    const basePrice = packageTotal(pkg, unitPrice, input.pax_count);
 
     let addonsSubtotal = 0;
     const bookingAddonItems = [];

@@ -151,11 +151,11 @@ export function useAdmin() {
     updateVehicleKm: (vehicle_id: string, last_km: number, next_service_date: string) =>
       send("/api/admin/blocks", "PATCH", { vehicle_id, last_km, next_service_date }, "Log servis armada disimpan."),
     addExpense: (form: Json) => send("/api/admin/finance", "POST", form, "Biaya trip dicatat."),
-    savePackagePrice: (pkg: Package, weekday: number, weekend: number) =>
+    savePackagePrice: (pkg: Package, weekday: number, weekend: number, price_unit = pkg.price_unit ?? "pax") =>
       send(
         "/api/admin/cms",
         "PATCH",
-        { type: "package", id: pkg.id, base_price_weekday: weekday, base_price_weekend: weekend },
+        { type: "package", id: pkg.id, base_price_weekday: weekday, base_price_weekend: weekend, price_unit },
         `Harga ${pkg.title_id} diperbarui.`
       ),
     createPromo: (form: Json) => send("/api/admin/cms", "PATCH", { type: "promo", ...form }, "Kode promo ditambahkan."),

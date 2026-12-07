@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "TRUCKVENTURE · Overland Bandung",
   description:
-    "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny.",
+    "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K per orang. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny.",
 };
 
 export default async function RootLayout({

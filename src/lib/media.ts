@@ -28,9 +28,12 @@ export interface GalleryPhoto {
 
 export const HERO_MEDIA: HeroMedia | null = null;
 
-/** Scenic stills supplied by the owner (Drive asset folder). Three sizes per photo. */
+/**
+ * Real frames from Truckventure's own trip footage (Reel covers in the owner's Drive),
+ * cropped clear of the baked-in captions. No stock or generated imagery.
+ */
 export interface ScenePhoto {
-  key: "ridge" | "camp" | "curug" | "track" | "kopi";
+  key: "ridge" | "dusk" | "trail" | "pov";
   lg: string;
   sm: string;
   portrait: string;
@@ -48,20 +51,20 @@ const photo = (key: ScenePhoto["key"], caption_id: string, caption_en: string): 
 });
 
 export const PHOTOS = {
-  ridge: photo("ridge", "Punggungan & kebun teh", "Ridges & tea estates"),
-  camp: photo("camp", "Camp di bawah pinus", "Camp under the pines"),
-  curug: photo("curug", "Singgah di curug", "A stop at the falls"),
-  track: photo("track", "Jalur tanah berkabut", "Misty dirt tracks"),
-  kopi: photo("kopi", "Kopi seduh pagi", "Slow coffee at dawn"),
+  ridge: photo("ridge", "Sunset dari camp, 1.425 MDPL", "Sunset from camp, 1,425 MASL"),
+  dusk: photo("dusk", "Lepas magrib di punggungan", "Dusk over the ridges"),
+  trail: photo("trail", "Jalur tanah di hutan Bandung Utara", "Dirt track through the north Bandung forest"),
+  pov: photo("pov", "Hilux kami di tanjakan batu", "Our Hilux on a rocky climb"),
 } as const;
 
-export const HERO_SLIDES: ScenePhoto[] = [PHOTOS.ridge, PHOTOS.camp, PHOTOS.curug, PHOTOS.track];
+/** Hero shows the place, not the cars. */
+export const HERO_SLIDES: ScenePhoto[] = [PHOTOS.ridge, PHOTOS.dusk];
 
-/** Package slug → mood photo */
+/** Package slug → frame from that kind of trip */
 export function packagePhoto(slug: string): ScenePhoto {
-  if (slug.includes("half")) return PHOTOS.track;
-  if (slug.includes("curug") || slug.includes("full")) return PHOTOS.curug;
-  if (slug.includes("camp") || slug.includes("2d1n")) return PHOTOS.camp;
+  if (slug.includes("half")) return PHOTOS.trail;
+  if (slug.includes("curug") || slug.includes("full")) return PHOTOS.pov;
+  if (slug.includes("camp") || slug.includes("2d1n")) return PHOTOS.dusk;
   return PHOTOS.ridge;
 }
 

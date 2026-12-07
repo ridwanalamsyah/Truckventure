@@ -35,6 +35,8 @@ export interface ItineraryStep {
   elevation?: string;
 }
 
+export type PriceUnit = "pax" | "group";
+
 export interface Package {
   id: string;
   slug: string;
@@ -45,6 +47,8 @@ export interface Package {
   duration_label: string;
   base_price_weekday: number;
   base_price_weekend: number;
+  /** "pax" = price per guest (default), "group" = one flat price for the whole car */
+  price_unit?: PriceUnit;
   max_pax: number;
   itinerary_json: ItineraryStep[];
   inclusions_id: string[];
