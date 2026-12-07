@@ -1,5 +1,7 @@
 "use client";
 
+import { addDaysStr, packageDays } from "@/lib/dates";
+
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { formatTripDate } from "@/lib/i18n";
@@ -45,7 +47,8 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
       data.bookings.some(
         (b) =>
           b.vehicle_id === vehicleId &&
-          b.trip_date === ds &&
+          b.trip_date <= ds &&
+          ds <= addDaysStr(b.trip_date, packageDays(data.packages.find((p) => p.id === b.package_id)) - 1) &&
           !["cancelled", "expired", "completed"].includes(b.status)
       )
     )

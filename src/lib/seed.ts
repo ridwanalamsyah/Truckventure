@@ -164,6 +164,7 @@ export function createInitialSeed(): DatabaseState {
         base_price_weekday: 1450000,
         base_price_weekend: 1450000,
         price_unit: "pax",
+        duration_days: 2,
         max_pax: 6,
         badge_id: "Paling Laris",
         badge_en: "Most Popular",

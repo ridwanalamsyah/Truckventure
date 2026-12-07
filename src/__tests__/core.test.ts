@@ -200,6 +200,62 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
   });
 });
 
+describe("Multi-day trips", () => {
+  it("keeps the vehicle blocked on both days of a 2D1N camp", async () => {
+    const now = new Date("2026-12-15T08:00:00Z");
+    const base = {
+      vehicle_id: "veh-jimny-01",
+      pax_count: 2,
+      addon_ids: [],
+      customer_phone: "081277778888",
+      emergency_contact: "Keluarga - 081200009999",
+      payment_scheme: "dp" as const,
+      now,
+    };
+
+    // Camp on Mon 28 Dec occupies the Jimny on 28 and 29 Dec
+    await createBookingAtomic({
+      ...base,
+      package_id: "pkg-2d1n",
+      trip_date: "2026-12-28",
+      customer_name: "Tamu Camp",
+      waiver_signature_url: "Tamu Camp",
+    });
+
+    // A day trip on the second day of the camp must be refused
+    await expect(
+      createBookingAtomic({
+        ...base,
+        package_id: "pkg-halfday",
+        trip_date: "2026-12-29",
+        customer_name: "Tamu Hari Kedua",
+        waiver_signature_url: "Tamu Hari Kedua",
+      })
+    ).rejects.toBeInstanceOf(BookingConflictError);
+
+    // A camp starting the day before would run into the first camp
+    await expect(
+      createBookingAtomic({
+        ...base,
+        package_id: "pkg-2d1n",
+        trip_date: "2026-12-27",
+        customer_name: "Tamu Camp Sebelumnya",
+        waiver_signature_url: "Tamu Camp Sebelumnya",
+      })
+    ).rejects.toBeInstanceOf(BookingConflictError);
+
+    // The day after the camp ends is free again
+    const after = await createBookingAtomic({
+      ...base,
+      package_id: "pkg-halfday",
+      trip_date: "2026-12-30",
+      customer_name: "Tamu Sesudah",
+      waiver_signature_url: "Tamu Sesudah",
+    });
+    expect(after.booking.status).toBe("pending_payment");
+  });
+});
+
 describe("RBAC Permissions & Session Token Security", () => {
   it("enforces strict separation between owner, admin_cs, and crew", () => {
     expect(canAccessFinance("owner")).toBe(true);

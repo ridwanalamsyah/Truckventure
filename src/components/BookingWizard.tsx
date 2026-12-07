@@ -142,7 +142,8 @@ export function BookingWizard({
     async function loadAvailability() {
       setAvailLoading(true);
       try {
-        const res = await fetch(`/api/availability?date=${encodeURIComponent(tripDate)}`);
+        const pkgQs = activePackage ? `&package=${encodeURIComponent(activePackage.id)}` : "";
+        const res = await fetch(`/api/availability?date=${encodeURIComponent(tripDate)}${pkgQs}`);
         const data = await res.json();
         if (!active) return;
         const list: AvailabilityVehicle[] = data.vehicles ?? [];
@@ -163,7 +164,7 @@ export function BookingWizard({
     return () => {
       active = false;
     };
-  }, [tripDate, paxCount]);
+  }, [tripDate, paxCount, activePackage?.id]);
 
   function goTo(next: 1 | 2 | 3) {
     setStep(next);
@@ -449,6 +450,7 @@ export function BookingWizard({
                     onChange={setTripDate}
                     minDate={localDateStr(new Date())}
                     paxCount={paxCount}
+                    packageId={activePackage?.id}
                   />
                 </div>
                 <p className="mt-4 flex flex-wrap items-baseline justify-between gap-2 text-[14px]">

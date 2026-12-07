@@ -1,3 +1,4 @@
+import { packageDays } from "./dates";
 import type { Booking, Package, SiteSettings, Vehicle } from "./types";
 
 function escapeIcsText(input: string): string {
@@ -49,9 +50,8 @@ export function generateIcsCalendarFeed(params: {
   for (const b of activeBookings) {
     const pkg = packages.find((p) => p.id === b.package_id);
     const veh = vehicles.find((v) => v.id === b.vehicle_id);
-    const is2D1N = pkg?.slug.includes("2d1n");
     const dtStart = toIcsDate(b.trip_date);
-    const dtEnd = addDaysIcs(b.trip_date, is2D1N ? 2 : 1);
+    const dtEnd = addDaysIcs(b.trip_date, packageDays(pkg));
 
     const summary = `[${veh?.short_name || "4x4"}] ${b.booking_code} — ${b.customer_name} (${b.pax_count} pax)`;
     const description = [

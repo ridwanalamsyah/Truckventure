@@ -30,11 +30,14 @@ export function DatePicker({
   onChange,
   minDate,
   paxCount,
+  packageId,
 }: {
   value: string;
   onChange: (date: string) => void;
   minDate: string;
   paxCount: number;
+  /** Multi-day packages need every day free, so availability is asked per package */
+  packageId?: string;
 }) {
   const { locale, t } = useLocale();
   const initial = value ? new Date(`${value}T00:00:00`) : new Date();
@@ -42,13 +45,14 @@ export function DatePicker({
   const [cache, setCache] = useState<Record<string, Record<string, DayInfo>>>({});
   const [loading, setLoading] = useState(false);
 
-  const key = monthKey(view.y, view.m);
+  const key = `${monthKey(view.y, view.m)}|${packageId ?? ""}`;
 
   useEffect(() => {
     if (cache[key]) return;
     let active = true;
     setLoading(true);
-    fetch(`/api/availability?month=${key}`)
+    const pkgQs = packageId ? `&package=${encodeURIComponent(packageId)}` : "";
+    fetch(`/api/availability?month=${monthKey(view.y, view.m)}${pkgQs}`)
       .then((r) => r.json())
       .then((json) => {
         if (active && json.days) setCache((c) => ({ ...c, [key]: json.days }));
@@ -131,7 +135,7 @@ export function DatePicker({
       <div role="grid" className={`grid grid-cols-7 gap-y-1 transition-opacity ${loading && !days ? "opacity-50" : ""}`}>
         {cells.map((day, i) => {
           if (day === null) return <span key={`e${i}`} />;
-          const ds = `${key}-${String(day).padStart(2, "0")}`;
+          const ds = `${monthKey(view.y, view.m)}-${String(day).padStart(2, "0")}`;
           const info = days?.[ds];
           const dow = (firstDow + day - 1) % 7;
           const weekend = info ? info.is_weekend : dow >= 5;

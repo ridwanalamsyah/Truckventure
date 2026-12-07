@@ -49,6 +49,8 @@ export interface Package {
   base_price_weekend: number;
   /** "pax" = price per guest (default), "group" = one flat price for the whole car */
   price_unit?: PriceUnit;
+  /** Calendar days the vehicle is out (2 for an overnight camp). Defaults to 1. */
+  duration_days?: number;
   max_pax: number;
   itinerary_json: ItineraryStep[];
   inclusions_id: string[];

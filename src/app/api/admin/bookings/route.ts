@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canManageBookingsAndCms, getCurrentAdminUser } from "@/lib/auth";
-import { isDateBlockedForVehicle, mutateDb } from "@/lib/store";
+import { isDateBlockedForVehicle, mutateDb, packageDays } from "@/lib/store";
 import type { BookingStatus } from "@/lib/types";
 
 const VALID_STATUSES: BookingStatus[] = [
@@ -59,7 +59,11 @@ export async function PATCH(req: NextRequest) {
         }
 
         if (body.trip_date && /^\d{4}-\d{2}-\d{2}$/.test(body.trip_date) && body.trip_date !== booking.trip_date) {
-          const check = isDateBlockedForVehicle(state, booking.vehicle_id, body.trip_date);
+          const pkg = state.packages.find((p) => p.id === booking.package_id);
+          const check = isDateBlockedForVehicle(state, booking.vehicle_id, body.trip_date, new Date(), {
+            days: packageDays(pkg),
+            excludeBookingId: booking.id,
+          });
           if (!check.available) {
             throw new Error("Tanggal reschedule sudah terisi atau diblokir untuk unit ini.");
           }

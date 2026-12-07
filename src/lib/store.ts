@@ -5,6 +5,9 @@ import crypto from "node:crypto";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
 import { phoneMatchesLast4, randomToken } from "./security";
+import { addDaysStr, packageDays } from "./dates";
+
+export { addDaysStr, packageDays };
 import { isWeekendOrHighSeason } from "./i18n";
 import type {
   AuditLog,
@@ -145,26 +148,40 @@ export async function expireOverdueHolds(now: Date = new Date()): Promise<number
   });
 }
 
+/** Last calendar day a booking occupies its vehicle. */
+export function bookingEndDate(state: Pick<DatabaseState, "packages">, b: Pick<Booking, "trip_date" | "package_id">): string {
+  const pkg = state.packages.find((p) => p.id === b.package_id);
+  return addDaysStr(b.trip_date, packageDays(pkg) - 1);
+}
+
+/**
+ * Is the vehicle free on every day from tripDate for `days` days? A 2D1N camp keeps the
+ * vehicle out overnight, so it occupies its start day and the next one.
+ */
 export function isDateBlockedForVehicle(
   state: DatabaseState,
   vehicleId: string,
   tripDate: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  opts: { days?: number; excludeBookingId?: string } = {}
 ): { available: boolean; reason?: "maintenance" | "blocked" | "booked" } {
   const vehicle = state.vehicles.find((v) => v.id === vehicleId);
   if (!vehicle || vehicle.status !== "available") {
     return { available: false, reason: "maintenance" };
   }
 
+  const days = Math.max(1, opts.days ?? 1);
+  const lastDay = addDaysStr(tripDate, days - 1);
+
   const block = state.vehicle_blocks.find(
-    (b) => b.vehicle_id === vehicleId && tripDate >= b.start_date && tripDate <= b.end_date
+    (b) => b.vehicle_id === vehicleId && b.start_date <= lastDay && b.end_date >= tripDate
   );
   if (block) {
     return { available: false, reason: "blocked" };
   }
 
   const activeBooking = state.bookings.find((b) => {
-    if (b.vehicle_id !== vehicleId || b.trip_date !== tripDate) return false;
+    if (b.vehicle_id !== vehicleId || b.id === opts.excludeBookingId) return false;
     if (!ACTIVE_HOLD_STATUSES.includes(b.status)) return false;
     if (
       b.status === "pending_payment" &&
@@ -173,7 +190,8 @@ export function isDateBlockedForVehicle(
     ) {
       return false;
     }
-    return true;
+    // Overlap of [b.trip_date, b.end] with [tripDate, lastDay]
+    return b.trip_date <= lastDay && bookingEndDate(state, b) >= tripDate;
   });
 
   if (activeBooking) {
@@ -313,7 +331,9 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
     }
 
     // 2. Strict zero-double-booking check
-    const avail = isDateBlockedForVehicle(state, input.vehicle_id, input.trip_date, now);
+    const avail = isDateBlockedForVehicle(state, input.vehicle_id, input.trip_date, now, {
+      days: packageDays(pkg),
+    });
     if (!avail.available) {
       throw new BookingConflictError(
         "Maaf, unit ini baru saja terisi atau tidak tersedia pada tanggal tersebut."

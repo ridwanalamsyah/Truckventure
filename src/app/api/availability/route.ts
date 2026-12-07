@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { expireOverdueHolds, isDateBlockedForVehicle, readDb } from "@/lib/store";
+import { expireOverdueHolds, isDateBlockedForVehicle, packageDays, readDb } from "@/lib/store";
 import { isWeekendOrHighSeason } from "@/lib/i18n";
 
 export async function GET(req: NextRequest) {
@@ -7,6 +7,11 @@ export async function GET(req: NextRequest) {
   const db = readDb();
   const date = req.nextUrl.searchParams.get("date");
   const month = req.nextUrl.searchParams.get("month");
+  // Optional package (id or slug): a 2-day camp needs the vehicle free on both days
+  const pkgKey = req.nextUrl.searchParams.get("package");
+  const pkg = pkgKey ? db.packages.find((p) => p.id === pkgKey || p.slug === pkgKey) : null;
+  const days = packageDays(pkg);
+  const now = new Date();
 
   // Month overview for the booking calendar: free-vehicle count per day.
   if (month) {
@@ -15,17 +20,17 @@ export async function GET(req: NextRequest) {
     }
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const days: Record<string, { free: number; max_capacity: number; is_weekend: boolean }> = {};
+    const dayMap: Record<string, { free: number; max_capacity: number; is_weekend: boolean }> = {};
     for (let d = 1; d <= daysInMonth; d++) {
       const ds = `${month}-${String(d).padStart(2, "0")}`;
-      const free = db.vehicles.filter((v) => isDateBlockedForVehicle(db, v.id, ds).available);
-      days[ds] = {
+      const free = db.vehicles.filter((v) => isDateBlockedForVehicle(db, v.id, ds, now, { days }).available);
+      dayMap[ds] = {
         free: free.length,
         max_capacity: free.reduce((mx, v) => Math.max(mx, v.capacity), 0),
         is_weekend: isWeekendOrHighSeason(ds),
       };
     }
-    return NextResponse.json({ month, total_vehicles: db.vehicles.length, days });
+    return NextResponse.json({ month, trip_days: days, total_vehicles: db.vehicles.length, days: dayMap });
   }
 
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -33,7 +38,7 @@ export async function GET(req: NextRequest) {
   }
 
   const vehicles = db.vehicles.map((v) => {
-    const check = isDateBlockedForVehicle(db, v.id, date);
+    const check = isDateBlockedForVehicle(db, v.id, date, now, { days });
     return {
       id: v.id,
       name: v.name,
@@ -52,6 +57,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     date,
+    trip_days: days,
     is_weekend: isWeekendOrHighSeason(date),
     any_available: anyAvailable,
     vehicles,
