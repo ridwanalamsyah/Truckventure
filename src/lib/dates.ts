@@ -12,3 +12,9 @@ export function packageDays(pkg: Pick<Package, "duration_days" | "slug"> | undef
   if (pkg.duration_days && pkg.duration_days > 0) return Math.min(14, Math.round(pkg.duration_days));
   return /2d1n|2-hari|overnight/i.test(pkg.slug) ? 2 : 1;
 }
+
+/** "Hari 1 · 10:00" → "10:00": the clock time of an itinerary step, if it has one. */
+export function clockTime(label: string | undefined | null): string | null {
+  const m = label?.match(/(\d{1,2})[:.](\d{2})/);
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null;
+}

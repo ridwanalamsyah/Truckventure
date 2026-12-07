@@ -138,6 +138,18 @@ export function useAdmin() {
       await fetch("/api/admin/auth", { method: "DELETE" });
       setData(null);
     },
+    async createManualBooking(payload: Json): Promise<string | null> {
+      const res = await fetch("/api/admin/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; booking?: { booking_code: string } };
+      if (!res.ok) return json.error || "Gagal membuat booking.";
+      showToast(`Booking ${json.booking?.booking_code ?? ""} dibuat.`);
+      await refresh();
+      return null;
+    },
     updateBooking: (payload: Json) =>
       send("/api/admin/bookings", "PATCH", payload, "Booking diperbarui.", "Gagal update booking."),
     async toggleChecklist(bookingId: string, itemKey: string, checked: boolean) {

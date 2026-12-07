@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronDown, Eye, MessageCircle, Phone, Search, X } from "lucide-react";
+import { ChevronDown, Eye, FileDown, MessageCircle, Phone, Search, X } from "lucide-react";
 import { formatIDR, formatTripDate, getDict } from "@/lib/i18n";
 import { statusTone } from "@/lib/status";
 import { buildAdminWaTemplate } from "@/lib/whatsapp";
 import type { Booking, BookingStatus } from "@/lib/types";
 import type { AdminActions, OverviewData } from "./useAdmin";
 import { Empty, Field, PanelHeader, Segmented, inputCls, smallBtn } from "./ui";
+import { ManualBookingForm } from "./ManualBookingForm";
+import { ParticipantsEditor } from "./ParticipantsEditor";
 
 type Filter = "all" | "verify" | "pending" | "confirmed" | "reschedule" | "closed";
 
@@ -27,7 +29,7 @@ const FILTERS: { value: Filter; label: string; match: (b: Booking) => boolean }[
 const WA_TEMPLATES = [
   ["confirm_payment", "Konfirmasi bayar"],
   ["balance_h2", "Pelunasan H-2"],
-  ["briefing_h1", "Briefing H-1"],
+  ["briefing_h1", "Trip Pack H-1"],
   ["thankyou_h1", "Terima kasih H+1"],
 ] as const;
 
@@ -58,6 +60,9 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
   return (
     <div>
       <PanelHeader title="Booking & verifikasi" sub="Transfer manual — cek bukti, lalu tandai DP atau lunas." />
+      <div className="mt-5">
+        <ManualBookingForm data={data} actions={actions} />
+      </div>
 
       <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <Segmented
@@ -100,7 +105,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                 <span className="order-1 col-span-2 min-w-0 md:order-none md:col-span-1">
                   <span className="block truncate text-[15px] font-medium text-[var(--tv-ink)]">{b.customer_name}</span>
                   <span className="tv-num block truncate text-[13px] text-[var(--tv-ink-muted)]">
-                    {b.booking_code} · {pkg?.title_id} · {veh?.short_name} · {b.pax_count} org
+                    {b.booking_code} · {pkg?.title_id} · {veh?.short_name} · {b.participants?.length ?? 0}/{b.pax_count} org
                   </span>
                 </span>
                 <span className="tv-num order-3 hidden text-right text-[14px] text-[var(--tv-ink)] md:order-none md:block">
@@ -143,7 +148,11 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                     {b.referral_code && <Info label="Referral" value={b.referral_code} />}
                     {b.voucher_code && <Info label="Voucher" value={b.voucher_code} />}
                     {b.dietary_notes && <Info label="Catatan makan" value={b.dietary_notes} />}
+                    <Info label="Darurat" value={b.emergency_contact} />
+                    {b.source === "manual" && <Info label="Sumber" value="Booking manual" />}
                   </dl>
+
+                  <ParticipantsEditor booking={b} actions={actions} />
 
                   <div className="flex flex-wrap gap-2">
                     {proof?.proof_image_url && (
@@ -155,6 +164,12 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                         <Eye className="h-4 w-4" /> Lihat bukti
                       </button>
                     )}
+                    <a
+                      href={`/api/bookings/${encodeURIComponent(b.booking_code)}/pdf?lang=id`}
+                      className={`${smallBtn} bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}
+                    >
+                      <FileDown className="h-4 w-4" /> Kuitansi PDF
+                    </a>
                     <button
                       type="button"
                       onClick={() => actions.updateBooking({ booking_id: b.id, status: "dp_confirmed" })}
@@ -228,6 +243,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                               vehicle: veh,
                               crewName: crew?.full_name,
                               settings: data.settings!,
+                              siteUrl: typeof window !== "undefined" ? window.location.origin : undefined,
                             })}
                             target="_blank"
                             rel="noreferrer"

@@ -12,6 +12,7 @@ import { isWeekendOrHighSeason } from "./i18n";
 import type {
   AuditLog,
   Booking,
+  Participant,
   BookingStatus,
   ChecklistItem,
   CorporateInquiry,
@@ -62,6 +63,27 @@ function ensureSecrets(state: DatabaseState): boolean {
   if (!state.secrets?.session_secret) {
     state.secrets = { session_secret: randomToken(32) };
     changed = true;
+  }
+  for (const b of state.bookings ?? []) {
+    if (!b.group_token) {
+      b.group_token = randomToken(12);
+      changed = true;
+    }
+    // Bookings made before the guest list existed: the booker takes the first seat
+    if (!b.participants) {
+      b.participants = [
+        {
+          id: `ppl-${crypto.randomUUID().slice(0, 8)}`,
+          name: b.customer_name,
+          phone: b.customer_phone,
+          ...(b.dietary_notes ? { notes: b.dietary_notes } : {}),
+          waiver_agreed_at: b.waiver_signed_at || b.created_at,
+          added_by: "booker",
+          created_at: b.created_at,
+        },
+      ];
+      changed = true;
+    }
   }
   const tok = state.site_settings?.calendar_feed_token;
   if (state.site_settings && (!tok || tok === LEGACY_CALENDAR_TOKEN)) {
@@ -248,7 +270,66 @@ export interface CreateBookingInput {
   promo_code?: string;
   referral_code?: string;
   voucher_code?: string;
+  /** "manual" when staff enter a WhatsApp / walk-in booking */
+  source?: "web" | "manual";
   now?: Date;
+}
+
+export const MAX_PARTICIPANT_NOTES = 300;
+
+export function cleanParticipantInput(raw: {
+  name?: unknown;
+  phone?: unknown;
+  notes?: unknown;
+  is_child?: unknown;
+}): { name: string; phone?: string; notes?: string; is_child?: boolean } {
+  const name = String(raw.name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (name.length < 2) throw new Error("Nama peserta minimal 2 huruf.");
+  const phone = String(raw.phone ?? "").replace(/[^\d+]/g, "").slice(0, 16);
+  const notes = String(raw.notes ?? "").trim().slice(0, MAX_PARTICIPANT_NOTES);
+  return {
+    name,
+    ...(phone ? { phone } : {}),
+    ...(notes ? { notes } : {}),
+    ...(raw.is_child ? { is_child: true } : {}),
+  };
+}
+
+/** Adds a participant to a booking; refuses once every seat is taken. */
+export function addParticipantInState(
+  booking: Booking,
+  input: { name: string; phone?: string; notes?: string; is_child?: boolean },
+  added_by: Participant["added_by"],
+  now: Date = new Date()
+): Participant {
+  if (!booking.participants) {
+    // Older booking without a guest list yet: the booker keeps the first seat
+    booking.participants = booking.customer_name
+      ? [
+          {
+            id: `ppl-${crypto.randomUUID().slice(0, 8)}`,
+            name: booking.customer_name,
+            phone: booking.customer_phone,
+            waiver_agreed_at: booking.waiver_signed_at || booking.created_at,
+            added_by: "booker",
+            created_at: booking.created_at,
+          },
+        ]
+      : [];
+  }
+  const list = booking.participants;
+  if (list.length >= booking.pax_count) {
+    throw new Error(`Semua ${booking.pax_count} kursi sudah terisi.`);
+  }
+  const p: Participant = {
+    id: `ppl-${crypto.randomUUID().slice(0, 8)}`,
+    ...input,
+    waiver_agreed_at: now.toISOString(),
+    added_by,
+    created_at: now.toISOString(),
+  };
+  list.push(p);
+  return p;
 }
 
 export function evaluateGiftVoucher(
@@ -426,7 +507,21 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
       reschedule_requested_date: null,
       reschedule_reason: null,
       created_at: now.toISOString(),
+      group_token: randomToken(12),
+      source: input.source ?? "web",
+      participants: [],
     };
+    // The booker signed the waiver while booking, so they take the first seat
+    addParticipantInState(
+      booking,
+      {
+        name: booking.customer_name,
+        phone: booking.customer_phone,
+        ...(booking.dietary_notes ? { notes: booking.dietary_notes } : {}),
+      },
+      input.source === "manual" ? "staff" : "booker",
+      now
+    );
 
     state.bookings.unshift(booking);
     for (const item of bookingAddonItems) {

@@ -186,7 +186,14 @@ function EticketDocument(data: EticketPdfData) {
 
         <View style={styles.grid}>
           <Cell label={en ? "Lead guest" : "Pemesan"} value={booking.customer_name} />
-          <Cell label={en ? "Guests" : "Peserta"} value={`${booking.pax_count} ${en ? "guests" : "orang"}`} />
+          <Cell
+            label={en ? "Guests" : "Peserta"}
+            value={
+              (booking.participants?.length ?? 0) > 1
+                ? `${booking.pax_count} ${en ? "guests" : "orang"}: ${booking.participants!.map((p) => p.name).join(", ")}`
+                : `${booking.pax_count} ${en ? "guests" : "orang"}`
+            }
+          />
           <Cell label={en ? "Vehicle" : "Unit"} value={`${vehicle.name} · ${vehicle.plate_number}`} />
           <Cell label="Driver / Guide" value={crewName || t.checkBooking.notAssignedYet} />
           <Cell label="Meeting point" value={settings.meeting_point_name} />

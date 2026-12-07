@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   Megaphone,
+  Printer,
   Settings2,
   Truck,
   Wallet,
@@ -167,6 +168,14 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
           </nav>
 
           <div className="mt-auto space-y-3 border-t border-[var(--tv-border)] pt-5">
+            <a
+              href="/admin/manifest"
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-[44px] items-center gap-2 text-[13px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]"
+            >
+              <Printer className="h-4 w-4" strokeWidth={1.6} /> Manifest hari ini
+            </a>
             {data.calendar_feed_url && (
               <a href={data.calendar_feed_url} className="flex min-h-[44px] items-center gap-2 text-[13px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]">
                 <CalendarDays className="h-4 w-4" strokeWidth={1.6} /> Sinkron kalender (.ics)

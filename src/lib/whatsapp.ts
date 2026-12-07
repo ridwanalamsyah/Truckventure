@@ -1,4 +1,5 @@
 import { formatIDR } from "./i18n";
+import { clockTime } from "./dates";
 import type { Booking, Package, SiteSettings, Vehicle } from "./types";
 
 function normalizeWaPhone(raw: string): string {
@@ -43,8 +44,11 @@ export function buildAdminWaTemplate(params: {
   vehicle: Vehicle;
   crewName?: string;
   settings: SiteSettings;
+  /** Public site origin for links (the admin passes window.location.origin) */
+  siteUrl?: string;
 }): string {
   const { type, booking, pkg, vehicle, crewName, settings } = params;
+  const site = params.siteUrl || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const remaining = Math.max(0, booking.total_amount - booking.paid_amount);
 
   if (type === "confirm_payment") {
@@ -75,21 +79,37 @@ export function buildAdminWaTemplate(params: {
   }
 
   if (type === "briefing_h1") {
+    // Trip Pack: everything the group needs for tomorrow in one message
+    const start = clockTime(pkg.itinerary_json[0]?.time);
+    const people = booking.participants ?? [];
+    const missing = booking.pax_count - people.length;
     const text = [
-      `Halo Kak ${booking.customer_name}! Besok kita jalan — ini briefing singkat H-1 untuk *${booking.booking_code}*:`,
-      `• Armada: ${vehicle.name} (${vehicle.plate_number})`,
-      `• Driver/Guide: ${crewName || "Kru Truckventure"}`,
-      `• Meeting Point: ${settings.meeting_point_name}`,
-      `• Pin Google Maps: ${settings.meeting_point_maps_url}`,
-      `• Cukup bawa: jaket hangat, baju ganti, sandal gunung/sepatu trail & obat pribadi.`,
+      `Halo Kak ${booking.customer_name}! Besok kita jalan. Ini Trip Pack untuk *${booking.booking_code}*:`,
       ``,
-      `Istirahat yang cukup malam ini, sampai ketemu besok pagi!`,
-    ].join("\n");
+      `*${pkg.title_id}* · ${booking.trip_date}${start ? ` · kumpul ${start} WIB` : ""}`,
+      `• Titik kumpul: ${settings.meeting_point_name}`,
+      `• Maps: ${settings.meeting_point_maps_url}`,
+      `• Armada: ${vehicle.name} (${vehicle.plate_number})`,
+      `• Driver/guide: ${crewName || "Kru Truckventure"}`,
+      `• Peserta: ${people.length}/${booking.pax_count} terdata${people.length ? ` (${people.map((p) => p.name.split(" ")[0]).join(", ")})` : ""}`,
+      missing > 0 && booking.group_token
+        ? `  Masih ${missing} orang belum isi data, mohon isi malam ini: ${site}/peserta/${booking.group_token}`
+        : null,
+      remaining > 0
+        ? `• Sisa pelunasan: *${formatIDR(remaining)}* (${settings.bank_name} ${settings.bank_account_number} a.n. ${settings.bank_account_holder})`
+        : `• Pembayaran: lunas`,
+      ``,
+      `Bawa: jaket hangat, baju ganti, sepatu/sandal gunung, obat pribadi, dan powerbank.`,
+      `E-ticket: ${site}/cek-booking?code=${encodeURIComponent(booking.booking_code)}`,
+      ``,
+      `Istirahat yang cukup, sampai ketemu besok!`,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
     return buildWaLink(booking.customer_phone, text);
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const reviewUrl = `${siteUrl}/review?code=${encodeURIComponent(booking.booking_code)}`;
+  const reviewUrl = `${site}/review?code=${encodeURIComponent(booking.booking_code)}`;
   const text = [
     `Terima kasih banyak Kak ${booking.customer_name} sudah overland bareng *TRUCKVENTURE · Overland Bandung* (${booking.booking_code})!`,
     booking.gdrive_doc_url

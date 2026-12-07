@@ -4,6 +4,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   BookingConflictError,
+  addParticipantInState,
+  cleanParticipantInput,
   createBookingAtomic,
   expireOverdueHolds,
   mutateDb,
@@ -253,6 +255,37 @@ describe("Multi-day trips", () => {
       waiver_signature_url: "Tamu Sesudah",
     });
     expect(after.booking.status).toBe("pending_payment");
+  });
+});
+
+describe("Guest list", () => {
+  it("seats the booker first, lets the group fill the rest, and stops at the booked count", async () => {
+    const { booking } = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-29",
+      pax_count: 2,
+      addon_ids: [],
+      customer_name: "Rina Saputri",
+      customer_phone: "081299990000",
+      emergency_contact: "Ibu - 081200001111",
+      waiver_signature_url: "Rina Saputri",
+      payment_scheme: "dp",
+      now: new Date("2026-12-15T08:00:00Z"),
+    });
+    expect(booking.group_token).toBeTruthy();
+    expect(booking.participants?.map((p) => p.name)).toEqual(["Rina Saputri"]);
+
+    await mutateDb((state) => {
+      const b = state.bookings.find((x) => x.id === booking.id)!;
+      addParticipantInState(b, cleanParticipantInput({ name: "  Dewi   Lestari ", notes: "alergi kacang" }), "guest");
+      expect(() => addParticipantInState(b, cleanParticipantInput({ name: "Orang Ketiga" }), "guest")).toThrow(/kursi/);
+      expect(() => cleanParticipantInput({ name: "x" })).toThrow();
+    });
+
+    const saved = readDb().bookings.find((x) => x.id === booking.id)!;
+    expect(saved.participants?.map((p) => p.name)).toEqual(["Rina Saputri", "Dewi Lestari"]);
+    expect(saved.participants?.[1].notes).toBe("alergi kacang");
   });
 });
 

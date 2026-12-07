@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Copy, MessageCircle } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { ProofUpload } from "./ProofUpload";
+import { GroupShare } from "./GroupShare";
 import { copyText, useToast } from "../ui/Toast";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { buildCustomerConfirmToAdminWa } from "@/lib/whatsapp";
@@ -133,6 +134,13 @@ export function PaymentStage({
           />
         </div>
       </section>
+
+      {/* Who's coming: share the group link while the booker still has the group chat open */}
+      {booking.pax_count > 1 && (
+        <div className="mt-12">
+          <GroupShare booking={booking} />
+        </div>
+      )}
 
       {/* Trip recap */}
       <section className="mt-12 rounded-[var(--tv-radius)] bg-[var(--tv-surface-warm)] px-5 py-2">

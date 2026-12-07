@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check, MapPin, Phone, ShieldAlert } from "lucide-react";
+import { Check, MapPin, Phone, Printer, Send, ShieldAlert } from "lucide-react";
+import { buildAdminWaTemplate } from "@/lib/whatsapp";
 import { formatTripDate } from "@/lib/i18n";
 import { localDateStr } from "../booking/DatePicker";
 import type { AdminActions, OverviewData } from "./useAdmin";
-import { Empty, PanelHeader, Segmented } from "./ui";
+import { Empty, PanelHeader, Segmented, smallBtn } from "./ui";
+import { ParticipantsEditor } from "./ParticipantsEditor";
 
 /**
  * Field view for drivers/crew: one trip at a time, big tap rows, call & maps in thumb reach.
@@ -136,6 +138,38 @@ function TripCard({ bookingId, data, actions }: { bookingId: string; data: Overv
         ) : (
           <span className="border-l border-[var(--tv-border)]" />
         )}
+      </div>
+
+      <div className="space-y-4 border-b border-[var(--tv-border)] px-5 py-5">
+        <ParticipantsEditor booking={b} actions={actions} editable={data.user.role !== "crew"} />
+        <div className="flex flex-wrap gap-2">
+          {pkg && veh && data.settings && (
+            <a
+              href={buildAdminWaTemplate({
+                type: "briefing_h1",
+                booking: b,
+                pkg,
+                vehicle: veh,
+                crewName: data.crew_members?.find((c) => c.id === b.crew_id)?.full_name,
+                settings: data.settings,
+                siteUrl: typeof window !== "undefined" ? window.location.origin : undefined,
+              })}
+              target="_blank"
+              rel="noreferrer"
+              className={`${smallBtn} bg-[var(--tv-ink)] text-[var(--tv-canvas)]`}
+            >
+              <Send className="h-4 w-4" /> Kirim Trip Pack H-1
+            </a>
+          )}
+          <a
+            href={`/admin/manifest?date=${b.trip_date}`}
+            target="_blank"
+            rel="noreferrer"
+            className={`${smallBtn} bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border)]`}
+          >
+            <Printer className="h-4 w-4" /> Manifest hari ini
+          </a>
+        </div>
       </div>
 
       {checklist ? (

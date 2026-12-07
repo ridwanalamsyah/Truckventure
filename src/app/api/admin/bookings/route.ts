@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canManageBookingsAndCms, getCurrentAdminUser } from "@/lib/auth";
-import { isDateBlockedForVehicle, mutateDb, packageDays } from "@/lib/store";
+import {
+  BookingConflictError,
+  addParticipantInState,
+  cleanParticipantInput,
+  createBookingAtomic,
+  isDateBlockedForVehicle,
+  mutateDb,
+  packageDays,
+} from "@/lib/store";
 import type { BookingStatus } from "@/lib/types";
 
 const VALID_STATUSES: BookingStatus[] = [
@@ -54,6 +62,13 @@ export async function PATCH(req: NextRequest) {
           booking.crew_id = body.crew_id || null;
         }
 
+        if (body.add_participant) {
+          addParticipantInState(booking, cleanParticipantInput(body.add_participant), "staff");
+        }
+        if (body.remove_participant_id) {
+          booking.participants = (booking.participants ?? []).filter((p) => p.id !== body.remove_participant_id);
+        }
+
         if (body.gdrive_doc_url !== undefined) {
           booking.gdrive_doc_url = String(body.gdrive_doc_url || "").trim() || null;
         }
@@ -87,5 +102,74 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal memperbarui booking.";
     return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+/**
+ * Staff enter a booking that came in over WhatsApp or in person. Same availability and
+ * pricing rules as the website (no double booking), then the payment state staff choose.
+ */
+export async function POST(req: NextRequest) {
+  const user = await getCurrentAdminUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canManageBookingsAndCms(user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const name = String(body.customer_name || "").trim();
+    const phone = String(body.customer_phone || "").trim();
+    if (name.length < 2 || phone.replace(/\D/g, "").length < 9) {
+      return NextResponse.json({ error: "Nama dan nomor WA tamu wajib diisi." }, { status: 400 });
+    }
+    const payment = String(body.payment || "unpaid") as "unpaid" | "dp" | "paid";
+
+    const { booking } = await createBookingAtomic({
+      package_id: String(body.package_id || ""),
+      vehicle_id: String(body.vehicle_id || ""),
+      trip_date: String(body.trip_date || ""),
+      pax_count: Math.max(1, Math.min(6, Number(body.pax_count) || 1)),
+      addon_ids: Array.isArray(body.addon_ids) ? body.addon_ids.map(String) : [],
+      customer_name: name,
+      customer_phone: phone,
+      dietary_notes: String(body.notes || ""),
+      emergency_contact: String(body.emergency_contact || "").trim() || "-",
+      // Waiver is collected per person via the group link
+      waiver_signature_url: `Dicatat oleh ${user.full_name}`,
+      payment_scheme: payment === "paid" ? "full" : "dp",
+      promo_code: body.promo_code ? String(body.promo_code) : undefined,
+      source: "manual",
+    });
+
+    const updated = await mutateDb(
+      (state) => {
+        const b = state.bookings.find((x) => x.id === booking.id)!;
+        if (payment === "dp") {
+          const dpPct = state.site_settings.dp_percentage || 30;
+          b.status = "dp_confirmed";
+          b.paid_amount = Math.round((b.total_amount * dpPct) / 100);
+          b.hold_expires_at = null;
+        } else if (payment === "paid") {
+          b.status = "paid";
+          b.paid_amount = b.total_amount;
+          b.hold_expires_at = null;
+        }
+        return b;
+      },
+      {
+        actor_id: user.id,
+        actor_name: user.full_name,
+        action: "CREATE_MANUAL_BOOKING",
+        entity_type: "booking",
+        entity_id: booking.id,
+        payload_json: { booking_code: booking.booking_code, payment },
+      }
+    );
+
+    return NextResponse.json({ booking: updated }, { status: 201 });
+  } catch (err) {
+    const status = err instanceof BookingConflictError ? 409 : 400;
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Gagal membuat booking." }, { status });
   }
 }

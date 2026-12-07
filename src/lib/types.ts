@@ -91,6 +91,20 @@ export interface BookingAddonItem {
   price_snapshot: number;
 }
 
+/** One person on the trip. The booker is added first; friends add themselves via the group link. */
+export interface Participant {
+  id: string;
+  name: string;
+  phone?: string;
+  /** Under 12: the waiver is agreed by the adult who adds them */
+  is_child?: boolean;
+  /** Allergies, medication, motion sickness, anything the crew should know */
+  notes?: string;
+  waiver_agreed_at: string;
+  added_by: "booker" | "guest" | "staff";
+  created_at: string;
+}
+
 export interface Booking {
   id: string;
   booking_code: string;
@@ -122,6 +136,12 @@ export interface Booking {
   reschedule_requested_date: string | null;
   reschedule_reason: string | null;
   created_at: string;
+  /** Everyone on the trip (filled by the booker, by friends via the group link, or by staff) */
+  participants?: Participant[];
+  /** Secret for the shareable "fill in your details" link */
+  group_token?: string;
+  /** Entered by staff for a WhatsApp / walk-in booking */
+  source?: "web" | "manual";
 }
 
 export interface Payment {

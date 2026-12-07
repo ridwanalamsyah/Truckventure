@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Check, Download, FolderOpen, Plus } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { ProofUpload } from "@/components/booking/ProofUpload";
+import { GroupShare } from "@/components/booking/GroupShare";
 import { DatePicker, localDateStr } from "@/components/booking/DatePicker";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { statusTone } from "@/lib/status";
@@ -25,8 +26,8 @@ function CekBookingContent() {
   const c = t.checkBooking;
   const searchParams = useSearchParams();
 
-  const [code, setCode] = useState(searchParams.get("code") || "TV-2026-041");
-  const [last4, setLast4] = useState(searchParams.get("last4") || "4455");
+  const [code, setCode] = useState(searchParams.get("code") || "");
+  const [last4, setLast4] = useState(searchParams.get("last4") || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState<LookupPayload | null>(null);
@@ -225,6 +226,12 @@ function CekBookingContent() {
               )}
             </div>
           </article>
+
+          {!["cancelled", "expired"].includes(bk.status) && (
+            <div className="mt-8">
+              <GroupShare booking={bk} />
+            </div>
+          )}
 
           {/* ── Pending payment: upload again ─────────────── */}
           {bk.status === "pending_payment" && (
