@@ -6,63 +6,106 @@ import { usePathname } from "next/navigation";
 import { useLocale } from "./LocaleProvider";
 import { PUBLIC_WA_NUMBER } from "@/lib/media";
 import { buildWaLink } from "@/lib/whatsapp";
+import { HighlandScene } from "./footer/HighlandScene";
 
-/** Quiet footer: name, the pages people look for, WhatsApp. */
 export function SiteFooter() {
   const { locale, t } = useLocale();
   const pathname = usePathname();
 
-  if (pathname === "/links" || pathname.startsWith("/admin") || pathname.startsWith("/peserta")) return null;
+  if (pathname === "/links" || pathname.startsWith("/admin")) return null;
 
   const links = [
     { href: "/paket", label: t.nav.packages },
     { href: "/armada", label: t.nav.fleet },
     { href: "/faq", label: t.nav.faq },
-    { href: "/field-notes", label: t.nav.journal },
     { href: "/cek-booking", label: t.nav.checkBooking },
     { href: "/voucher", label: t.nav.voucher },
     { href: "/corporate", label: "Corporate" },
   ];
 
-  const wa = buildWaLink(
-    PUBLIC_WA_NUMBER,
-    locale === "en" ? "Hi Truckventure, I'd like to ask about a trip." : "Halo Truckventure, saya mau tanya soal trip."
-  );
-
   return (
-    <footer className="border-t border-[var(--tv-border)]">
-      <div className="tv-container py-10 md:py-14">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div>
-            <p className="text-[15px] font-medium text-[var(--tv-ink)]">Truckventure</p>
-            <p className="mt-1 text-[14px] text-[var(--tv-ink-muted)]">
-              {locale === "en" ? "Private 4x4 trips · Bandung" : "Trip 4x4 privat · Bandung"}
-            </p>
-            <a
-              href={wa}
-              target="_blank"
-              rel="noreferrer"
-              className="tv-link mt-3 inline-flex min-h-[44px] items-center text-[14px]"
-            >
-              WhatsApp
-            </a>
-          </div>
+    <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]">
+      <HighlandScene
+        locale={locale}
+        renderContent={() => (
+          <div className="tv-container grid grid-cols-2 gap-x-6 gap-y-10 pt-14 md:grid-cols-12 md:gap-10 md:pt-20">
+            <div className="col-span-2 md:col-span-5">
+              <img
+                src="/brand/logo_e_outro.png"
+                alt="TRUCKVENTURE Overland Bandung"
+                width={600}
+                height={562}
+                className="h-20 w-auto md:h-24"
+              />
+              <p className="tv-body mt-5 max-w-[38ch] text-[14px]">
+                {t.footer.about}
+              </p>
+              
+            </div>
 
-          <nav aria-label="Footer">
-            <ul className="grid grid-cols-2 gap-x-10 text-[14px] text-[var(--tv-ink-muted)] sm:grid-cols-3 md:grid-cols-4">
-              {links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="inline-flex min-h-[40px] items-center hover:text-[var(--tv-ink)]">
-                    {l.label}
-                  </Link>
+            <FooterCol title={t.footer.explore} items={links} />
+
+            <div className="col-span-2 md:col-span-3">
+              <p className="tv-label">{t.footer.contact}</p>
+              <ul className="mt-4 space-y-1 text-[14px] text-[var(--tv-ink-muted)]">
+                <li>
+                  <a
+                    href={buildWaLink(
+                      PUBLIC_WA_NUMBER,
+                      locale === "en"
+                        ? "Hi Truckventure, I'd like to ask about a 4x4 trip."
+                        : "Halo Truckventure, saya mau tanya jadwal trip 4x4.",
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]"
+                  >
+                    {t.footer.waChat} · +62 812 2000 1100
+                  </a>
                 </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
+                <li className="pt-1 leading-relaxed">Dago Giri, Bandung</li>
+              </ul>
+            </div>
+          </div>
+        )}
+      />
 
-        <p className="tv-num mt-8 text-[12px] text-[var(--tv-ink-faint)]">© {new Date().getFullYear()} Truckventure</p>
+      <div className="bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
+        <div className="tv-container flex flex-col gap-2 py-6 text-[13px] sm:flex-row sm:items-center sm:justify-between">
+          <span className="tv-num opacity-80">
+            © {new Date().getFullYear()} {t.footer.rights}
+          </span>
+          <span className="flex items-center gap-3 opacity-80">
+            <span>Beyond the Paved.</span>
+          </span>
+        </div>
       </div>
     </footer>
+  );
+}
+
+function FooterCol({
+  title,
+  items,
+}: {
+  title: string;
+  items: { href: string; label: string }[];
+}) {
+  return (
+    <div className="col-span-2 md:col-span-4">
+      <p className="tv-label">{title}</p>
+      <ul className="mt-4 grid grid-cols-2 gap-x-6 text-[14px] text-[var(--tv-ink-muted)]">
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]"
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
