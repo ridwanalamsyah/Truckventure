@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { readDb } from "@/lib/store";
 
+// Built on request, not at deploy time: the build must not depend on the database
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const db = await readDb();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: "weekly", priority: 1.0 },
@@ -18,7 +20,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/links`, changeFrequency: "monthly", priority: 0.5 },
   ];
 
-  const blogRoutes: MetadataRoute.Sitemap = db.field_notes
+  const notes = await readDb()
+    .then((db) => db.field_notes)
+    .catch(() => []);
+  const blogRoutes: MetadataRoute.Sitemap = notes
     .filter((n) => n.is_published)
     .map((n) => ({
       url: `${siteUrl}/field-notes/${n.slug}`,

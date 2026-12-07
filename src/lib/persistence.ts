@@ -46,7 +46,15 @@ const supabaseBackend = (url: string, key: string): Backend => ({
       headers: headers(key),
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`Database tidak bisa dibaca (${res.status}).`);
+    if (!res.ok) {
+      const hint =
+        res.status === 404
+          ? " Tabel app_state belum ada: jalankan supabase/migrations/0004_app_state.sql di SQL Editor Supabase."
+          : res.status === 401 || res.status === 403
+            ? " Periksa SUPABASE_SERVICE_ROLE_KEY (pakai key service_role, bukan anon)."
+            : "";
+      throw new Error(`Database tidak bisa dibaca (${res.status}).${hint}`);
+    }
     const rows = (await res.json()) as { state: DatabaseState; version: number }[];
     return rows[0] ? { state: rows[0].state, version: rows[0].version } : { state: null, version: 0 };
   },
