@@ -128,7 +128,7 @@ svg {
   }
 
   .tv-section {
-    padding-block: 88px;
+    padding-block: 64px;
   }
   @media (min-width: 768px) {
     .tv-section {
@@ -636,4 +636,72 @@ img[src$="hilux_official.png"] {
 .tv-drive-in {
   transform-origin: 78% 100%;
   animation: tv-drive-in 1100ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+/* ── Scroll reveal ─────────────────────────────────────── */
+.tv-js .tv-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 700ms var(--tv-ease),
+    transform 700ms var(--tv-ease);
+  transition-delay: var(--tv-reveal-delay, 0ms);
+}
+.tv-js .tv-reveal[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-js .tv-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Photo hero ────────────────────────────────────────── */
+.tv-hero {
+  height: calc(100svh - var(--tv-header-h));
+  min-height: 560px;
+  max-height: 920px;
+}
+.tv-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1400ms var(--tv-ease);
+}
+.tv-hero-slide img {
+  transform: scale(1.12);
+  transition: transform 7000ms linear;
+}
+.tv-hero-slide.is-on {
+  opacity: 1;
+}
+.tv-hero-slide.is-on img {
+  transform: scale(1.02);
+}
+.tv-hero-in {
+  animation: tv-fade-up 900ms var(--tv-ease) both;
+}
+
+/* Horizontal snap rails (mobile carousels) — phones only, desktop layouts come from utilities */
+@media (max-width: 767px) {
+  .tv-rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    padding-inline: 20px;
+    margin-inline: -20px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .tv-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .tv-rail > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
 }

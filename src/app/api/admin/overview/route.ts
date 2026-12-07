@@ -83,7 +83,7 @@ export async function GET() {
     promos: db.promos,
     waitlist_leads: db.waitlist_leads,
     corporate_inquiries: db.corporate_inquiries,
-    crew_members: db.users_profiles.filter((u) => u.role === "crew" || u.role === "owner"),
+    crew_members: db.users_profiles,
     settings: canManageBookingsAndCms(user.role) ? db.site_settings : null,
     referral_partners: referralStats,
     gift_vouchers: db.gift_vouchers,

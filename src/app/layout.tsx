@@ -42,7 +42,11 @@ export default async function RootLayout({
     <html
       lang={initialLocale}
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('tv-js')" }} />
+      </head>
       <body className="min-h-screen bg-[var(--tv-canvas)] text-[var(--tv-ink)] antialiased selection:bg-[var(--tv-ink)] selection:text-[var(--tv-canvas)]">
         <TrackingScripts />
         <LocaleProvider initialLocale={initialLocale}>

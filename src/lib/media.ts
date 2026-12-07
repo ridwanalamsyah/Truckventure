@@ -28,6 +28,43 @@ export interface GalleryPhoto {
 
 export const HERO_MEDIA: HeroMedia | null = null;
 
+/** Scenic stills supplied by the owner (Drive asset folder). Three sizes per photo. */
+export interface ScenePhoto {
+  key: "ridge" | "camp" | "curug" | "track" | "kopi";
+  lg: string;
+  sm: string;
+  portrait: string;
+  caption_id: string;
+  caption_en: string;
+}
+
+const photo = (key: ScenePhoto["key"], caption_id: string, caption_en: string): ScenePhoto => ({
+  key,
+  lg: `/media/photos/${key}-lg.jpg`,
+  sm: `/media/photos/${key}-sm.jpg`,
+  portrait: `/media/photos/${key}-portrait.jpg`,
+  caption_id,
+  caption_en,
+});
+
+export const PHOTOS = {
+  ridge: photo("ridge", "Punggungan & kebun teh", "Ridges & tea estates"),
+  camp: photo("camp", "Camp di bawah pinus", "Camp under the pines"),
+  curug: photo("curug", "Singgah di curug", "A stop at the falls"),
+  track: photo("track", "Jalur tanah berkabut", "Misty dirt tracks"),
+  kopi: photo("kopi", "Kopi seduh pagi", "Slow coffee at dawn"),
+} as const;
+
+export const HERO_SLIDES: ScenePhoto[] = [PHOTOS.ridge, PHOTOS.camp, PHOTOS.curug, PHOTOS.track];
+
+/** Package slug → mood photo */
+export function packagePhoto(slug: string): ScenePhoto {
+  if (slug.includes("half")) return PHOTOS.track;
+  if (slug.includes("curug") || slug.includes("full")) return PHOTOS.curug;
+  if (slug.includes("camp") || slug.includes("2d1n")) return PHOTOS.camp;
+  return PHOTOS.ridge;
+}
+
 export const GALLERY: GalleryPhoto[] = [];
 
 export const FLEET_IMAGES = {

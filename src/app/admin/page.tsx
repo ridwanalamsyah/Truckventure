@@ -28,14 +28,14 @@ type AdminTab = "bookings" | "checklists" | "fleet" | "cms" | "growth" | "financ
 
 const TABS: { id: AdminTab; label: string; short: string; icon: LucideIcon; roles: UserRole[] }[] = [
   { id: "bookings", label: "Booking & verifikasi", short: "Booking", icon: Inbox, roles: ["owner", "admin_cs"] },
-  { id: "checklists", label: "Jadwal & checklist kru", short: "Kru", icon: ClipboardCheck, roles: ["owner", "admin_cs", "crew"] },
+  { id: "checklists", label: "Jadwal & checklist trip", short: "Jadwal", icon: ClipboardCheck, roles: ["owner", "admin_cs", "crew"] },
   { id: "fleet", label: "Armada & block date", short: "Armada", icon: Truck, roles: ["owner", "admin_cs"] },
   { id: "growth", label: "Referral, voucher & ulasan", short: "Growth", icon: Megaphone, roles: ["owner", "admin_cs"] },
   { id: "cms", label: "Konten & pengaturan", short: "CMS", icon: Settings2, roles: ["owner", "admin_cs"] },
   { id: "finance", label: "Keuangan & audit", short: "Keuangan", icon: Wallet, roles: ["owner"] },
 ];
 
-const ROLE_LABEL: Record<UserRole, string> = { owner: "Owner", admin_cs: "Admin CS", crew: "Driver / kru" };
+const ROLE_LABEL: Record<UserRole, string> = { owner: "Owner", admin_cs: "Admin", crew: "Admin" };
 
 export default function AdminPage() {
   const { loading, data, toast, actions } = useAdmin();
@@ -52,8 +52,8 @@ export default function AdminPage() {
 }
 
 function Login({ actions }: { actions: AdminActions }) {
-  const [email, setEmail] = useState("owner@truckventure.id");
-  const [pin, setPin] = useState("1425");
+  const [email, setEmail] = useState("");
+  const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -103,27 +103,6 @@ function Login({ actions }: { actions: AdminActions }) {
           </button>
         </form>
 
-        <div className="mt-10 border-t border-[var(--tv-border)] pt-6">
-          <p className="tv-meta">Mode demo — coba tiap role</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {(
-              [
-                ["Owner", "owner@truckventure.id", "1425"],
-                ["Admin CS", "cs@truckventure.id", "2026"],
-                ["Kru", "crew@truckventure.id", "4400"],
-              ] as const
-            ).map(([label, e, p]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => go(e, p)}
-                className="min-h-[44px] rounded-full text-[13px] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)] transition-colors hover:ring-[var(--tv-ink)]"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ export function CrewTab({ data, actions }: { data: OverviewData; actions: AdminA
 
   return (
     <div>
-      <PanelHeader title="Jadwal & checklist kru" sub="Centang sebelum unit jalan. Tersimpan otomatis." />
+      <PanelHeader title="Jadwal & checklist trip" sub="Centang sebelum unit jalan. Tersimpan otomatis." />
 
       <div className="mt-6">
         <Segmented

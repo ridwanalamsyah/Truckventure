@@ -8,7 +8,7 @@ import { Block, Empty, Field, PanelHeader, inputCls, smallBtn } from "./ui";
 
 const CATEGORIES: Record<string, string> = {
   fuel: "BBM",
-  crew_fee: "Fee kru",
+  crew_fee: "Fee driver",
   food: "Logistik makan",
   ticket: "Tiket kawasan",
   other: "Lainnya",

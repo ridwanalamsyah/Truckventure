@@ -138,11 +138,11 @@ export function ElevationProfile() {
       </div>
 
       {/* Stops */}
-      <ol className="mt-12 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="tv-rail mt-8 md:mt-12 md:grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-4">
         {stops.map((stop, i) => {
           const on = i === active;
           return (
-            <li key={stop.step}>
+            <li key={stop.step} className="w-[64%] md:w-auto">
               <button
                 type="button"
                 onClick={() => setActive(i)}

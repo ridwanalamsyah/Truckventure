@@ -29,7 +29,7 @@ export function createInitialSeed(): DatabaseState {
       {
         id: "usr-owner-01",
         role: "owner",
-        full_name: "Ridwan Pratama (Owner)",
+        full_name: "Ridwan Pratama",
         phone: "081220001100",
         email: "owner@truckventure.id",
         pin: "1425",
@@ -37,15 +37,15 @@ export function createInitialSeed(): DatabaseState {
       {
         id: "usr-cs-01",
         role: "admin_cs",
-        full_name: "Nadia Kusuma (Admin CS)",
+        full_name: "Nadia Kusuma",
         phone: "081220001101",
         email: "cs@truckventure.id",
         pin: "2026",
       },
       {
         id: "usr-crew-01",
-        role: "crew",
-        full_name: "Kang Asep (Driver & Guide)",
+        role: "admin_cs",
+        full_name: "Kang Asep",
         phone: "081220001102",
         email: "crew@truckventure.id",
         pin: "4400",
