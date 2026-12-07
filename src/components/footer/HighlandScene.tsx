@@ -87,7 +87,13 @@ const COPY = {
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeIn = (t: number) => t * t * t;
 
-export function HighlandScene({ locale }: { locale: "id" | "en" }) {
+export function HighlandScene({
+  locale,
+  renderContent,
+}: {
+  locale: "id" | "en";
+  renderContent: (picker: React.ReactNode) => React.ReactNode;
+}) {
   const c = COPY[locale];
   const [active, setActive] = useState<CarId>("hilux");
   const [arrived, setArrived] = useState(false);
@@ -228,56 +234,51 @@ export function HighlandScene({ locale }: { locale: "id" | "en" }) {
     drive(id);
   };
 
-  return (
-    <div>
-      {/* Picker */}
-      <div className="tv-container flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={c.pick}>
-          <span className="tv-label mr-2">{c.pick}</span>
-          {(["hilux", "jimny"] as CarId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={active === id}
-              onClick={() => choose(id)}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-[14px] transition-colors ${
-                active === id
-                  ? "border-[var(--tv-ink)] bg-[var(--tv-ink)] text-[var(--tv-canvas)]"
-                  : "border-[var(--tv-border-strong)] text-[var(--tv-ink)] hover:border-[var(--tv-ink)]"
-              }`}
-            >
-              {c[id].name}
-            </button>
-          ))}
-        </div>
-        <p
-          className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--tv-ink-muted)] transition-opacity duration-500 ${
-            arrived ? "opacity-100" : "opacity-0"
-          }`}
-          aria-live="polite"
-        >
-          <span>{c[active].line}</span>
-          <Link
-            href="/booking"
-            className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-[var(--tv-ink)] underline decoration-[var(--tv-terracotta)] decoration-1 underline-offset-4"
+  const picker = (
+    <div className="mt-8">
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={c.pick}>
+        <span className="tv-label mr-1">{c.pick}</span>
+        {(["hilux", "jimny"] as CarId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={active === id}
+            onClick={() => choose(id)}
+            className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-[14px] transition-colors ${
+              active === id
+                ? "border-[var(--tv-ink)] bg-[var(--tv-ink)] text-[var(--tv-canvas)]"
+                : "border-[var(--tv-border-strong)] bg-[var(--tv-canvas)] text-[var(--tv-ink)] hover:border-[var(--tv-ink)]"
+            }`}
           >
-            {c.book}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </p>
+            {c[id].name}
+          </button>
+        ))}
       </div>
-
-      {/* Stage */}
-      <div
-        ref={stageRef}
-        onPointerMove={onPointerMove}
-        className="tv-scene relative overflow-hidden"
-        role="img"
-        aria-label={c.sceneLabel}
+      <p
+        className={`mt-2 flex flex-wrap items-center gap-x-3 text-[14px] text-[var(--tv-ink-muted)] transition-opacity duration-500 ${
+          arrived ? "opacity-100" : "opacity-0"
+        }`}
+        aria-live="polite"
       >
+        <span>{c[active].line}</span>
+        <Link
+          href="/booking"
+          className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-[var(--tv-ink)] underline decoration-[var(--tv-terracotta)] decoration-1 underline-offset-4"
+        >
+          {c.book}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </p>
+    </div>
+  );
+
+  return (
+    <div className="tv-highland" onPointerMove={onPointerMove}>
+      {/* Footer content sits in the sky, ridges drawn behind it */}
+      <div className="tv-footer-sky relative">
         <svg
-          className="tv-scene-ridges absolute inset-x-0 top-0 w-full"
+          className="tv-scene-ridges pointer-events-none absolute inset-x-0 bottom-0 w-full"
           viewBox={`0 0 ${VB_W} ${VB_H}`}
           preserveAspectRatio="xMidYMax slice"
           aria-hidden
@@ -288,7 +289,7 @@ export function HighlandScene({ locale }: { locale: "id" | "en" }) {
             </pattern>
             <pattern id="tv-dot-mid" width="4.6" height="4.6" patternUnits="userSpaceOnUse">
               <rect width="4.6" height="4.6" fill="#E9E4D9" />
-              <circle cx="2.3" cy="2.3" r="1.25" fill="#8C958D" />
+              <circle cx="2.3" cy="2.3" r="1.25" fill="#A3AAA2" />
             </pattern>
             <pattern id="tv-dot-near" width="4" height="4" patternUnits="userSpaceOnUse">
               <rect width="4" height="4" fill="#4E5B52" />
@@ -296,7 +297,7 @@ export function HighlandScene({ locale }: { locale: "id" | "en" }) {
             </pattern>
           </defs>
 
-          <circle cx="1040" cy="128" r="18" fill="#C87A4B" />
+          <circle cx="1180" cy="150" r="16" fill="#C87A4B" className="max-md:hidden" />
 
           <g ref={(el) => { layerRefs.current[0] = el; }}>
             <path d={FAR} fill="url(#tv-dot-far)" />
@@ -312,9 +313,13 @@ export function HighlandScene({ locale }: { locale: "id" | "en" }) {
             <rect x={-200} y={VB_H - 2} width={VB_W + 400} height={6} fill="#161A18" />
           </g>
         </svg>
+        <div className="relative">{renderContent(picker)}</div>
+      </div>
 
+      {/* Lane right under the text */}
+      <div ref={stageRef} className="tv-scene relative overflow-hidden" role="img" aria-label={c.sceneLabel}>
         {/* Plain meadow lane (kept flat so the official PNGs blend cleanly) + dirt road */}
-        <div className="tv-scene-lane absolute inset-x-0 bg-[#EFEBE2]" />
+        <div className="absolute inset-x-0 bottom-[var(--road-h)] top-0 bg-[#EFEBE2]" />
         <div className="tv-scene-road absolute inset-x-0 bottom-0 bg-[#E3DDCF]">
           <div className="absolute inset-x-0 top-[38%] h-px bg-[repeating-linear-gradient(90deg,#C9B08C_0_18px,transparent_18px_34px)] opacity-70" />
         </div>

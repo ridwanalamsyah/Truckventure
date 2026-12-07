@@ -502,39 +502,43 @@ input[type="number"].tv-input::-webkit-inner-spin-button {
 img[src$="hilux_official.png"] {
   clip-path: inset(1.6% 0 0 0);
 }
-.tv-scene {
-  --ridge-h: 140px;
-  --lane-h: 108px;
-  --road-h: 34px;
-  height: calc(var(--ridge-h) + var(--lane-h) + var(--road-h));
+.tv-highland {
+  --ridge-h: 150px;
+  --lane-h: 92px;
+  --road-h: 30px;
+  --sky-pad: 64px;
 }
 @media (min-width: 768px) {
-  .tv-scene {
+  .tv-highland {
     --ridge-h: 230px;
-    --lane-h: 136px;
-    --road-h: 42px;
+    --lane-h: 108px;
+    --road-h: 36px;
+    --sky-pad: 92px;
   }
 }
 @media (min-width: 1280px) {
-  .tv-scene {
-    --ridge-h: 280px;
-    --lane-h: 152px;
-    --road-h: 48px;
+  .tv-highland {
+    --ridge-h: 270px;
+    --lane-h: 120px;
+    --road-h: 40px;
+    --sky-pad: 104px;
   }
+}
+.tv-footer-sky {
+  padding-bottom: var(--sky-pad);
 }
 .tv-scene-ridges {
   height: var(--ridge-h);
 }
-.tv-scene-lane {
-  top: var(--ridge-h);
-  bottom: var(--road-h);
+.tv-scene {
+  height: calc(var(--lane-h) + var(--road-h));
 }
 .tv-scene-road {
   height: var(--road-h);
 }
 .tv-car {
-  --car-w: clamp(176px, 23vw, 330px);
-  bottom: calc(var(--road-h) - 12px);
+  --car-w: clamp(150px, 18vw, 250px);
+  bottom: calc(var(--road-h) - 10px);
   width: var(--car-w);
   will-change: transform;
 }
