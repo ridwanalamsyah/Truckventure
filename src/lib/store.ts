@@ -1,0 +1,494 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { createInitialSeed, defaultPreTripChecklist } from "./seed";
+import { isWeekendOrHighSeason } from "./i18n";
+import type {
+  AuditLog,
+  Booking,
+  BookingStatus,
+  ChecklistItem,
+  CorporateInquiry,
+  DatabaseState,
+  Package,
+  PaymentScheme,
+  Promo,
+  SiteSettings,
+  TripExpense,
+  VehicleBlock,
+  WaitlistLead,
+} from "./types";
+
+const ACTIVE_HOLD_STATUSES: BookingStatus[] = [
+  "pending_payment",
+  "waiting_verification",
+  "dp_confirmed",
+  "paid",
+  "completed",
+];
+
+const HOLD_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+function getDbFilePath(): string {
+  if (process.env.TRUCKVENTURE_DB_PATH) {
+    return process.env.TRUCKVENTURE_DB_PATH;
+  }
+  if (process.env.VERCEL === "1") {
+    return path.join(os.tmpdir(), "truckventure-db.json");
+  }
+  return path.join(process.cwd(), ".data", "truckventure-db.json");
+}
+
+// In-process serialized lock so concurrent booking requests cannot race
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function withLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const next = writeQueue.then(() => fn());
+  writeQueue = next.catch(() => undefined);
+  return next;
+}
+
+export function readDb(): DatabaseState {
+  const filePath = getDbFilePath();
+  if (!fs.existsSync(filePath)) {
+    const initial = createInitialSeed();
+    writeDb(initial);
+    return initial;
+  }
+  const raw = fs.readFileSync(filePath, "utf-8");
+  const parsed = JSON.parse(raw) as Partial<DatabaseState>;
+
+  // Seamless migration for Phase 1 local JSON files -> Phase 2 collections
+  if (!parsed.referral_partners || !parsed.gift_vouchers || !parsed.reviews || !parsed.field_notes) {
+    const seed = createInitialSeed();
+    const hydrated: DatabaseState = {
+      ...(seed as DatabaseState),
+      ...(parsed as DatabaseState),
+      site_settings: {
+        ...seed.site_settings,
+        ...(parsed.site_settings ?? {}),
+      },
+      referral_partners: parsed.referral_partners ?? seed.referral_partners,
+      gift_vouchers: parsed.gift_vouchers ?? seed.gift_vouchers,
+      reviews: parsed.reviews ?? seed.reviews,
+      field_notes: parsed.field_notes ?? seed.field_notes,
+    };
+    writeDb(hydrated);
+    return hydrated;
+  }
+  return parsed as DatabaseState;
+}
+
+export function writeDb(state: DatabaseState): void {
+  const filePath = getDbFilePath();
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  fs.writeFileSync(filePath, JSON.stringify(state, null, 2), "utf-8");
+}
+
+export function expireOverdueHoldsInState(state: DatabaseState, now: Date = new Date()): number {
+  let count = 0;
+  for (const booking of state.bookings) {
+    if (
+      booking.status === "pending_payment" &&
+      booking.hold_expires_at &&
+      new Date(booking.hold_expires_at).getTime() <= now.getTime()
+    ) {
+      booking.status = "expired";
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export async function expireOverdueHolds(now: Date = new Date()): Promise<number> {
+  return withLock(() => {
+    const state = readDb();
+    const expired = expireOverdueHoldsInState(state, now);
+    if (expired > 0) {
+      writeDb(state);
+    }
+    return expired;
+  });
+}
+
+export function isDateBlockedForVehicle(
+  state: DatabaseState,
+  vehicleId: string,
+  tripDate: string,
+  now: Date = new Date()
+): { available: boolean; reason?: "maintenance" | "blocked" | "booked" } {
+  const vehicle = state.vehicles.find((v) => v.id === vehicleId);
+  if (!vehicle || vehicle.status !== "available") {
+    return { available: false, reason: "maintenance" };
+  }
+
+  const block = state.vehicle_blocks.find(
+    (b) => b.vehicle_id === vehicleId && tripDate >= b.start_date && tripDate <= b.end_date
+  );
+  if (block) {
+    return { available: false, reason: "blocked" };
+  }
+
+  const activeBooking = state.bookings.find((b) => {
+    if (b.vehicle_id !== vehicleId || b.trip_date !== tripDate) return false;
+    if (!ACTIVE_HOLD_STATUSES.includes(b.status)) return false;
+    if (
+      b.status === "pending_payment" &&
+      b.hold_expires_at &&
+      new Date(b.hold_expires_at).getTime() <= now.getTime()
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  if (activeBooking) {
+    return { available: false, reason: "booked" };
+  }
+
+  return { available: true };
+}
+
+export function evaluatePromo(
+  state: DatabaseState,
+  promoCode: string | null | undefined,
+  tripDate: string,
+  subtotal: number
+): { valid: boolean; discount: number; promo?: Promo; error?: string } {
+  if (!promoCode || !promoCode.trim()) {
+    return { valid: true, discount: 0 };
+  }
+  const normalized = promoCode.trim().toUpperCase();
+  const promo = state.promos.find((p) => p.code.toUpperCase() === normalized && p.is_active);
+  if (!promo) {
+    return { valid: false, discount: 0, error: "Kode promo tidak ditemukan / tidak aktif." };
+  }
+  if (tripDate < promo.valid_from || tripDate > promo.valid_until) {
+    return { valid: false, discount: 0, error: "Kode promo di luar periode berlaku." };
+  }
+  if (promo.used_count >= promo.max_uses) {
+    return { valid: false, discount: 0, error: "Kuota kode promo sudah habis." };
+  }
+  if (promo.weekday_only && isWeekendOrHighSeason(tripDate)) {
+    return { valid: false, discount: 0, error: "Kode promo ini hanya berlaku untuk tanggal Weekday." };
+  }
+  const discount =
+    promo.discount_type === "percent"
+      ? Math.round((subtotal * promo.value) / 100)
+      : Math.min(subtotal, promo.value);
+
+  return { valid: true, discount, promo };
+}
+
+export interface CreateBookingInput {
+  package_id: string;
+  vehicle_id: string;
+  trip_date: string;
+  pax_count: number;
+  addon_ids: string[];
+  customer_name: string;
+  customer_phone: string;
+  customer_email?: string;
+  dietary_notes?: string;
+  emergency_contact: string;
+  waiver_signature_url: string;
+  payment_scheme: PaymentScheme;
+  promo_code?: string;
+  referral_code?: string;
+  voucher_code?: string;
+  now?: Date;
+}
+
+export function evaluateGiftVoucher(
+  state: DatabaseState,
+  voucherCode: string | null | undefined,
+  now: Date = new Date()
+): { valid: boolean; value: number; voucher?: DatabaseState["gift_vouchers"][number]; error?: string } {
+  if (!voucherCode || !voucherCode.trim()) {
+    return { valid: true, value: 0 };
+  }
+  const normalized = voucherCode.trim().toUpperCase();
+  const voucher = state.gift_vouchers.find((v) => v.code.toUpperCase() === normalized);
+  if (!voucher) {
+    return { valid: false, value: 0, error: "Kode Gift Voucher tidak ditemukan." };
+  }
+  if (voucher.status !== "active") {
+    return { valid: false, value: 0, error: "Gift Voucher belum aktif atau sudah digunakan." };
+  }
+  if (voucher.expires_at < now.toISOString().slice(0, 10)) {
+    return { valid: false, value: 0, error: "Masa berlaku Gift Voucher sudah habis." };
+  }
+  return { valid: true, value: voucher.value_amount, voucher };
+}
+
+export function evaluateReferralPartner(
+  state: DatabaseState,
+  referralCode: string | null | undefined,
+  totalBeforeVoucher: number
+): { partner?: DatabaseState["referral_partners"][number]; commission: number } {
+  if (!referralCode || !referralCode.trim()) {
+    return { commission: 0 };
+  }
+  const normalized = referralCode.trim().toUpperCase();
+  const partner = state.referral_partners.find(
+    (p) => p.code.toUpperCase() === normalized && p.is_active
+  );
+  if (!partner) return { commission: 0 };
+  const commission =
+    partner.commission_type === "percent"
+      ? Math.round((totalBeforeVoucher * partner.commission_value) / 100)
+      : partner.commission_value;
+  return { partner, commission };
+}
+
+export class BookingConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BookingConflictError";
+  }
+}
+
+export async function createBookingAtomic(input: CreateBookingInput): Promise<{
+  booking: Booking;
+  due_now: number;
+}> {
+  return withLock(() => {
+    const now = input.now ?? new Date();
+    const state = readDb();
+
+    // 1. Always auto-expire overdue holds before checking availability
+    expireOverdueHoldsInState(state, now);
+
+    const pkg = state.packages.find((p) => p.id === input.package_id && p.is_active);
+    if (!pkg) {
+      throw new Error("Paket tidak ditemukan.");
+    }
+
+    const vehicle = state.vehicles.find((v) => v.id === input.vehicle_id);
+    if (!vehicle) {
+      throw new Error("Armada tidak ditemukan.");
+    }
+
+    if (input.pax_count < 1 || input.pax_count > vehicle.capacity) {
+      throw new Error(`Jumlah peserta maksimal ${vehicle.capacity} orang untuk ${vehicle.name}.`);
+    }
+
+    // 2. Strict zero-double-booking check
+    const avail = isDateBlockedForVehicle(state, input.vehicle_id, input.trip_date, now);
+    if (!avail.available) {
+      throw new BookingConflictError(
+        "Maaf, unit ini baru saja terisi atau tidak tersedia pada tanggal tersebut."
+      );
+    }
+
+    // 3. Pricing calculation (Weekday vs Weekend)
+    const basePrice = isWeekendOrHighSeason(input.trip_date)
+      ? pkg.base_price_weekend
+      : pkg.base_price_weekday;
+
+    let addonsSubtotal = 0;
+    const bookingAddonItems = [];
+    for (const addonId of input.addon_ids) {
+      const addon = state.addons.find((a) => a.id === addonId && a.is_active);
+      if (!addon) continue;
+      const qty = addon.unit_type === "per_pax" ? input.pax_count : 1;
+      const lineTotal = addon.price * qty;
+      addonsSubtotal += lineTotal;
+      bookingAddonItems.push({
+        id: `ba-${crypto.randomUUID().slice(0, 8)}`,
+        addon_id: addon.id,
+        addon_name_id: addon.name_id,
+        addon_name_en: addon.name_en,
+        qty,
+        price_snapshot: addon.price,
+      });
+    }
+
+    const subtotal = basePrice + addonsSubtotal;
+    const promoResult = evaluatePromo(state, input.promo_code, input.trip_date, subtotal);
+    if (!promoResult.valid) {
+      throw new Error(promoResult.error ?? "Kode promo tidak valid.");
+    }
+
+    const discountAmount = promoResult.discount;
+    const afterPromo = Math.max(0, subtotal - discountAmount);
+
+    const voucherResult = evaluateGiftVoucher(state, input.voucher_code, now);
+    if (!voucherResult.valid) {
+      throw new Error(voucherResult.error ?? "Gift Voucher tidak valid.");
+    }
+    const voucherDiscount = Math.min(afterPromo, voucherResult.value);
+    const totalAmount = Math.max(0, afterPromo - voucherDiscount);
+
+    const referralResult = evaluateReferralPartner(state, input.referral_code, afterPromo);
+
+    const dpPct = state.site_settings.dp_percentage || 30;
+    const dueNow =
+      input.payment_scheme === "dp"
+        ? Math.round((totalAmount * dpPct) / 100)
+        : totalAmount;
+
+    // 4. Generate booking code TV-YYYY-NNN
+    const year = now.getFullYear();
+    const seq = String(state.bookings.length + 41).padStart(3, "0");
+    const bookingCode = `TV-${year}-${seq}`;
+    const bookingId = `bkg-${crypto.randomUUID().slice(0, 8)}`;
+
+    const booking: Booking = {
+      id: bookingId,
+      booking_code: bookingCode,
+      package_id: pkg.id,
+      vehicle_id: vehicle.id,
+      crew_id: null,
+      trip_date: input.trip_date,
+      pax_count: input.pax_count,
+      customer_name: input.customer_name.trim(),
+      customer_phone: input.customer_phone.trim(),
+      customer_email: (input.customer_email ?? "").trim(),
+      dietary_notes: (input.dietary_notes ?? "").trim(),
+      emergency_contact: input.emergency_contact.trim(),
+      waiver_signed_at: now.toISOString(),
+      waiver_signature_url: input.waiver_signature_url.trim(),
+      subtotal,
+      discount_amount: discountAmount,
+      total_amount: totalAmount,
+      payment_scheme: input.payment_scheme,
+      paid_amount: 0,
+      status: totalAmount === 0 ? "paid" : "pending_payment",
+      hold_expires_at:
+        totalAmount === 0 ? null : new Date(now.getTime() + HOLD_DURATION_MS).toISOString(),
+      gdrive_doc_url: null,
+      promo_code: promoResult.promo ? promoResult.promo.code : null,
+      referral_code: referralResult.partner ? referralResult.partner.code : null,
+      referral_commission: referralResult.commission,
+      voucher_code: voucherResult.voucher ? voucherResult.voucher.code : null,
+      voucher_discount: voucherDiscount,
+      reschedule_requested_date: null,
+      reschedule_reason: null,
+      created_at: now.toISOString(),
+    };
+
+    state.bookings.unshift(booking);
+    for (const item of bookingAddonItems) {
+      state.booking_addons.push({ ...item, booking_id: bookingId });
+    }
+    if (promoResult.promo) {
+      promoResult.promo.used_count += 1;
+    }
+    if (voucherResult.voucher) {
+      voucherResult.voucher.status = "redeemed";
+      voucherResult.voucher.redeemed_booking_id = bookingId;
+      voucherResult.voucher.redeemed_at = now.toISOString();
+    }
+
+    // Create default pre-trip checklist
+    state.trip_checklists.push({
+      id: `chk-${crypto.randomUUID().slice(0, 8)}`,
+      booking_id: bookingId,
+      items_json: defaultPreTripChecklist(),
+      completed_by: null,
+      completed_at: null,
+    });
+
+    writeDb(state);
+    return { booking, due_now: dueNow };
+  });
+}
+
+export async function attachPaymentProof(params: {
+  booking_code: string;
+  amount: number;
+  proof_image_url: string;
+  notes?: string;
+}): Promise<Booking> {
+  return withLock(() => {
+    const state = readDb();
+    expireOverdueHoldsInState(state);
+    const booking = state.bookings.find(
+      (b) => b.booking_code.toUpperCase() === params.booking_code.toUpperCase()
+    );
+    if (!booking) throw new Error("Booking tidak ditemukan.");
+    if (booking.status === "expired" || booking.status === "cancelled") {
+      throw new Error("Slot booking sudah kedaluwarsa atau dibatalkan.");
+    }
+
+    state.payments.unshift({
+      id: `pay-${crypto.randomUUID().slice(0, 8)}`,
+      booking_id: booking.id,
+      method: "manual_transfer",
+      amount: params.amount,
+      proof_image_url: params.proof_image_url,
+      verified_by: null,
+      verified_at: null,
+      notes: params.notes ?? "Bukti transfer diunggah tamu.",
+      created_at: new Date().toISOString(),
+    });
+
+    booking.status = "waiting_verification";
+    booking.hold_expires_at = null;
+
+    writeDb(state);
+    return booking;
+  });
+}
+
+export async function mutateDb<T>(
+  mutator: (state: DatabaseState) => T,
+  audit?: Omit<AuditLog, "id" | "created_at">
+): Promise<T> {
+  return withLock(() => {
+    const state = readDb();
+    expireOverdueHoldsInState(state);
+    const result = mutator(state);
+    if (audit) {
+      state.audit_logs.unshift({
+        ...audit,
+        id: `aud-${crypto.randomUUID().slice(0, 8)}`,
+        created_at: new Date().toISOString(),
+      });
+    }
+    writeDb(state);
+    return result;
+  });
+}
+
+export function appendWaitlist(lead: Omit<WaitlistLead, "id" | "notified" | "created_at">) {
+  return mutateDb((state) => {
+    const item: WaitlistLead = {
+      ...lead,
+      id: `wl-${crypto.randomUUID().slice(0, 8)}`,
+      notified: false,
+      created_at: new Date().toISOString(),
+    };
+    state.waitlist_leads.unshift(item);
+    return item;
+  });
+}
+
+export function appendCorporateInquiry(
+  inquiry: Omit<CorporateInquiry, "id" | "status" | "created_at">
+) {
+  return mutateDb((state) => {
+    const item: CorporateInquiry = {
+      ...inquiry,
+      id: `corp-${crypto.randomUUID().slice(0, 8)}`,
+      status: "new",
+      created_at: new Date().toISOString(),
+    };
+    state.corporate_inquiries.unshift(item);
+    return item;
+  });
+}
+
+export type {
+  ChecklistItem,
+  Package,
+  Promo,
+  SiteSettings,
+  TripExpense,
+  VehicleBlock,
+};

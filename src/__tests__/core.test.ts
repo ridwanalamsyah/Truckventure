@@ -1,0 +1,313 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  BookingConflictError,
+  createBookingAtomic,
+  expireOverdueHolds,
+  mutateDb,
+  readDb,
+} from "@/lib/store";
+import {
+  canAccessCrewOps,
+  canAccessFinance,
+  canManageBookingsAndCms,
+  createSessionToken,
+  verifySessionToken,
+} from "@/lib/auth";
+import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
+import { generateIcsCalendarFeed } from "@/lib/ics";
+
+let tmpDbPath = "";
+
+beforeEach(() => {
+  tmpDbPath = path.join(os.tmpdir(), `tv-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
+  process.env.TRUCKVENTURE_DB_PATH = tmpDbPath;
+});
+
+afterEach(() => {
+  if (tmpDbPath && fs.existsSync(tmpDbPath)) {
+    fs.unlinkSync(tmpDbPath);
+  }
+  delete process.env.TRUCKVENTURE_DB_PATH;
+});
+
+describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
+  it("prevents double booking on the same vehicle and date during 2-hour pending_payment hold", async () => {
+    const t0 = new Date("2026-12-15T08:00:00Z"); // Tuesday (Weekday)
+
+    const first = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-22",
+      pax_count: 4,
+      addon_ids: [],
+      customer_name: "Andi Pratama",
+      customer_phone: "081234567890",
+      emergency_contact: "Budi - 081200001111",
+      waiver_signature_url: "Andi Pratama",
+      payment_scheme: "dp",
+      now: t0,
+    });
+
+    expect(first.booking.status).toBe("pending_payment");
+    expect(first.booking.total_amount).toBe(400000);
+    expect(first.due_now).toBe(120000); // 30% DP
+
+    // Second attempt 30 mins later on same vehicle & date MUST fail with BookingConflictError
+    const t30m = new Date(t0.getTime() + 30 * 60 * 1000);
+    await expect(
+      createBookingAtomic({
+        package_id: "pkg-fullday",
+        vehicle_id: "veh-hilux-01",
+        trip_date: "2026-12-22",
+        pax_count: 3,
+        addon_ids: [],
+        customer_name: "Rudi Hartono",
+        customer_phone: "081299998888",
+        emergency_contact: "Sari - 081200002222",
+        waiver_signature_url: "Rudi Hartono",
+        payment_scheme: "full",
+        now: t30m,
+      })
+    ).rejects.toBeInstanceOf(BookingConflictError);
+
+    // Different vehicle (Jimny) on the SAME date succeeds
+    const jimnyBooking = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-jimny-01",
+      trip_date: "2026-12-22",
+      pax_count: 2,
+      addon_ids: [],
+      customer_name: "Rudi Hartono",
+      customer_phone: "081299998888",
+      emergency_contact: "Sari - 081200002222",
+      waiver_signature_url: "Rudi Hartono",
+      payment_scheme: "full",
+      now: t30m,
+    });
+    expect(jimnyBooking.booking.vehicle_id).toBe("veh-jimny-01");
+  });
+
+  it("auto-expires unpaid holds after 2 hours and frees the slot for new bookings", async () => {
+    const t0 = new Date("2026-12-15T08:00:00Z");
+
+    const first = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-23",
+      pax_count: 4,
+      addon_ids: [],
+      customer_name: "Tamu Pertama",
+      customer_phone: "081211112222",
+      emergency_contact: "Kontak - 081200001111",
+      waiver_signature_url: "Tamu Pertama",
+      payment_scheme: "dp",
+      now: t0,
+    });
+
+    // Advance 2 hours + 1 minute
+    const tExpired = new Date(t0.getTime() + 121 * 60 * 1000);
+    const expiredCount = await expireOverdueHolds(tExpired);
+    expect(expiredCount).toBe(1);
+
+    const dbAfter = readDb();
+    const expiredBooking = dbAfter.bookings.find((b) => b.id === first.booking.id);
+    expect(expiredBooking?.status).toBe("expired");
+
+    // Slot is now free for a new guest
+    const second = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-23",
+      pax_count: 5,
+      addon_ids: [],
+      customer_name: "Tamu Kedua",
+      customer_phone: "081233334444",
+      emergency_contact: "Kontak - 081200003333",
+      waiver_signature_url: "Tamu Kedua",
+      payment_scheme: "full",
+      now: tExpired,
+    });
+    expect(second.booking.status).toBe("pending_payment");
+  });
+
+  it("blocks booking when vehicle has a maintenance block date", async () => {
+    await mutateDb((state) => {
+      state.vehicle_blocks.push({
+        id: "blk-test",
+        vehicle_id: "veh-jimny-01",
+        start_date: "2026-12-29",
+        end_date: "2026-12-30",
+        reason: "service",
+        notes: "Service rutin",
+        created_at: new Date().toISOString(),
+      });
+    });
+
+    await expect(
+      createBookingAtomic({
+        package_id: "pkg-halfday",
+        vehicle_id: "veh-jimny-01",
+        trip_date: "2026-12-29",
+        pax_count: 2,
+        addon_ids: [],
+        customer_name: "Tamu Test",
+        customer_phone: "081255556666",
+        emergency_contact: "Ibu - 081200001111",
+        waiver_signature_url: "Tamu Test",
+        payment_scheme: "full",
+      })
+    ).rejects.toBeInstanceOf(BookingConflictError);
+  });
+
+  it("applies weekday pricing + WEEKDAY10 promo and rejects weekday-only promo on Saturday", async () => {
+    // 2026-12-24 is Thursday (Weekday)
+    const weekdayBooking = await createBookingAtomic({
+      package_id: "pkg-halfday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-24",
+      pax_count: 4,
+      addon_ids: [],
+      customer_name: "Tamu Weekday",
+      customer_phone: "081255551111",
+      emergency_contact: "Ibu - 081200001111",
+      waiver_signature_url: "Tamu Weekday",
+      payment_scheme: "full",
+      promo_code: "WEEKDAY10",
+    });
+    expect(weekdayBooking.booking.subtotal).toBe(400000);
+    expect(weekdayBooking.booking.discount_amount).toBe(40000);
+    expect(weekdayBooking.booking.total_amount).toBe(360000);
+
+    // 2026-12-26 is Saturday (Weekend)
+    await expect(
+      createBookingAtomic({
+        package_id: "pkg-halfday",
+        vehicle_id: "veh-hilux-01",
+        trip_date: "2026-12-26",
+        pax_count: 4,
+        addon_ids: [],
+        customer_name: "Tamu Weekend",
+        customer_phone: "081255552222",
+        emergency_contact: "Ibu - 081200001111",
+        waiver_signature_url: "Tamu Weekend",
+        payment_scheme: "full",
+        promo_code: "WEEKDAY10",
+      })
+    ).rejects.toThrow(/Weekday/i);
+  });
+});
+
+describe("RBAC Permissions & Session Token Security", () => {
+  it("enforces strict separation between owner, admin_cs, and crew", () => {
+    expect(canAccessFinance("owner")).toBe(true);
+    expect(canAccessFinance("admin_cs")).toBe(false);
+    expect(canAccessFinance("crew")).toBe(false);
+
+    expect(canManageBookingsAndCms("owner")).toBe(true);
+    expect(canManageBookingsAndCms("admin_cs")).toBe(true);
+    expect(canManageBookingsAndCms("crew")).toBe(false);
+
+    expect(canAccessCrewOps("crew")).toBe(true);
+  });
+
+  it("signs and verifies session tokens and rejects tampered tokens", () => {
+    const token = createSessionToken("usr-crew-01", "crew");
+    const parsed = verifySessionToken(token);
+    expect(parsed).toEqual({ userId: "usr-crew-01", role: "crew" });
+
+    const tampered = `${token.split(".")[0]}.deadbeef`;
+    expect(verifySessionToken(tampered)).toBeNull();
+  });
+});
+
+describe("Invoice & E-Ticket PDF Generator", () => {
+  it("renders valid PDF buffers in both ID and EN locales", async () => {
+    const db = readDb();
+    const booking = db.bookings[0];
+    const pkg = db.packages.find((p) => p.id === booking.package_id)!;
+    const vehicle = db.vehicles.find((v) => v.id === booking.vehicle_id)!;
+    const addons = db.booking_addons.filter((a) => a.booking_id === booking.id);
+
+    const pdfId = await renderEticketPdfBuffer({
+      booking,
+      pkg,
+      vehicle,
+      addons,
+      crewName: "Kang Asep",
+      settings: db.site_settings,
+      locale: "id",
+    });
+    expect(pdfId.subarray(0, 5).toString("utf-8")).toBe("%PDF-");
+    expect(pdfId.length).toBeGreaterThan(1500);
+
+    const pdfEn = await renderEticketPdfBuffer({
+      booking,
+      pkg,
+      vehicle,
+      addons,
+      crewName: "Kang Asep",
+      settings: db.site_settings,
+      locale: "en",
+    });
+    expect(pdfEn.subarray(0, 5).toString("utf-8")).toBe("%PDF-");
+  });
+});
+
+describe("Phase 2 Scale-Up: Referral Commission, Gift Voucher & ICS Calendar Sync", () => {
+  it("calculates referral partner commission and redeems gift voucher once", async () => {
+    const first = await createBookingAtomic({
+      package_id: "pkg-fullday",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2026-12-24", // Weekday Rp 1.150.000
+      pax_count: 4,
+      addon_ids: [],
+      customer_name: "Tamu Referral & Voucher",
+      customer_phone: "081288887777",
+      emergency_contact: "Keluarga - 081200009999",
+      waiver_signature_url: "Tamu Referral",
+      payment_scheme: "full",
+      referral_code: "DAGOVILLA", // 10%
+      voucher_code: "GIFT-BDG-500", // Rp 500.000
+    });
+
+    expect(first.booking.referral_code).toBe("DAGOVILLA");
+    expect(first.booking.referral_commission).toBe(115000); // 10% of 1.150.000
+    expect(first.booking.voucher_code).toBe("GIFT-BDG-500");
+    expect(first.booking.voucher_discount).toBe(500000);
+    expect(first.booking.total_amount).toBe(650000);
+
+    // Re-using the same redeemed voucher must fail
+    await expect(
+      createBookingAtomic({
+        package_id: "pkg-halfday",
+        vehicle_id: "veh-jimny-01",
+        trip_date: "2026-12-24",
+        pax_count: 2,
+        addon_ids: [],
+        customer_name: "Tamu Lain",
+        customer_phone: "081288886666",
+        emergency_contact: "Keluarga - 081200009999",
+        waiver_signature_url: "Tamu Lain",
+        payment_scheme: "full",
+        voucher_code: "GIFT-BDG-500",
+      })
+    ).rejects.toThrow(/sudah digunakan|belum aktif/i);
+  });
+
+  it("generates valid RFC 5545 Google Calendar (.ics) feed", () => {
+    const db = readDb();
+    const ics = generateIcsCalendarFeed({
+      bookings: db.bookings,
+      packages: db.packages,
+      vehicles: db.vehicles,
+      settings: db.site_settings,
+    });
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain("TV-2026-041");
+    expect(ics).toContain("END:VCALENDAR");
+  });
+});
