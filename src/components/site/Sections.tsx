@@ -6,9 +6,9 @@ import { ArrowRight, Plus } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { ElevationProfile } from "../home/ElevationProfile";
 import { PackageCards } from "../home/PackageCards";
-import { PackageCatalog } from "../home/PackageCatalog";
 import { Reveal } from "../ui/Reveal";
-import { fmt } from "@/lib/i18n";
+import { fmt, formatIDR, localizeDuration } from "@/lib/i18n";
+import { unitSuffix } from "@/lib/pricing";
 import { PUBLIC_WA_NUMBER, fleetImageFor } from "@/lib/media";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { Package, Review, Vehicle } from "@/lib/types";
@@ -42,19 +42,21 @@ export function SectionHead({
 }
 
 /** Opening block for the inner pages: title and one line, no imagery. */
-export function PageIntro({ title, sub }: { title: string; sub: string }) {
+export function PageIntro({ title, sub, narrow }: { title: string; sub?: string; narrow?: boolean }) {
   return (
-    <section className="border-b border-[var(--tv-border)]">
-      <div className="tv-container pb-8 pt-12 md:pb-14 md:pt-24">
-        <h1 className="tv-hero-in text-[36px] font-medium leading-[1.04] tracking-[-0.03em] text-[var(--tv-ink)] md:text-[60px]">
+    <section>
+      <div className={`tv-container pb-6 pt-10 md:pb-10 md:pt-20 ${narrow ? "max-w-[44rem]" : ""}`}>
+        <h1 className="tv-hero-in text-[32px] font-medium leading-[1.1] tracking-[-0.025em] text-[var(--tv-ink)] md:text-[48px]">
           {title}
         </h1>
-        <p
-          className="tv-hero-in tv-body mt-3 max-w-[48ch] text-[15px] leading-relaxed md:text-[17px]"
-          style={{ animationDelay: "120ms" }}
-        >
-          {sub}
-        </p>
+        {sub && (
+          <p
+            className="tv-hero-in tv-body mt-3 max-w-[46ch] text-[15px] leading-relaxed md:text-[17px]"
+            style={{ animationDelay: "120ms" }}
+          >
+            {sub}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -163,16 +165,15 @@ export function StoriesSection({ reviews }: { reviews: Review[] }) {
   );
 }
 
-export function FleetSection({ vehicles }: { vehicles: Vehicle[] }) {
+export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[]; withHead?: boolean }) {
   const { locale, t } = useLocale();
   return (
-    <section className="tv-section">
+    <section className={withHead ? "tv-section" : "pb-16 md:pb-24"}>
       <div className="tv-container">
-        <SectionHead eyebrow={t.fleet.eyebrow} title={t.fleet.title} />
+        {withHead && <SectionHead eyebrow={t.fleet.eyebrow} title={t.fleet.title} />}
 
-        <ul className="mt-8 grid gap-10 md:mt-16 md:grid-cols-2">
+        <ul className={`grid gap-12 md:grid-cols-2 ${withHead ? "mt-8 md:mt-16" : ""}`}>
           {vehicles.map((v, i) => {
-            const specs = v.specs.filter((s) => !/^max/i.test(s));
             return (
               <Reveal as="li" key={v.id} delay={i * 100}>
                 <article>
@@ -191,13 +192,6 @@ export function FleetSection({ vehicles }: { vehicles: Vehicle[] }) {
                     </span>
                   </div>
                   <p className="tv-body mt-1.5 text-[14px] md:text-[15px]">{locale === "en" ? v.tagline_en : v.tagline_id}</p>
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {specs.map((s) => (
-                      <li key={s} className="tv-chip">
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
                 </article>
               </Reveal>
             );
@@ -229,9 +223,9 @@ export function FaqSection() {
   const { t } = useLocale();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   return (
-    <section className="tv-section">
-      <div className="tv-container grid gap-10 md:grid-cols-12 md:gap-8">
-        <Reveal className="border-b border-[var(--tv-border)] md:col-span-7">
+    <section className="pb-16 md:pb-24">
+      <div className="tv-container max-w-[44rem]">
+        <Reveal className="border-b border-[var(--tv-border)]">
           {t.faq.items.map((item, i) => {
             const isOpen = openFaq === i;
             return (
@@ -263,19 +257,6 @@ export function FaqSection() {
           })}
         </Reveal>
 
-        <Reveal delay={120} className="md:col-span-5 md:pl-8">
-          <div className="rounded-[var(--tv-radius)] bg-[var(--tv-surface-warm)] p-6">
-            <h2 className="tv-label">{t.faq.checklistTitle}</h2>
-            <ul className="mt-4 space-y-3">
-              {t.faq.checklist.map((item, i) => (
-                <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">
-                  <span className="mt-[5px] h-3.5 w-3.5 shrink-0 rounded-[4px] border border-[var(--tv-border-strong)]" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
       </div>
     </section>
   );
@@ -315,55 +296,147 @@ export function ClosingCta() {
   );
 }
 
+/** End of an inner page: one plain next step instead of another big banner. */
+export function NextStep({ text, cta, href }: { text: string; cta: string; href: string }) {
+  const { locale } = useLocale();
+  const waHref = buildWaLink(
+    PUBLIC_WA_NUMBER,
+    locale === "en" ? "Hi Truckventure, I'd like to ask about a trip." : "Halo Truckventure, saya mau tanya soal trip."
+  );
+  return (
+    <section className="border-t border-[var(--tv-border)]">
+      <div className="tv-container flex flex-col gap-5 py-12 md:flex-row md:items-center md:justify-between md:py-16">
+        <p className="text-[19px] font-medium tracking-[-0.015em] text-[var(--tv-ink)] md:text-[22px]">{text}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link href={href} className="tv-btn tv-btn-primary">
+            {cta}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <a href={waHref} target="_blank" rel="noreferrer" className="tv-link inline-flex min-h-[44px] items-center text-[15px]">
+            WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ─── Inner pages ───────────────────────────────────────────── */
 
+function PackageRow({ pkg }: { pkg: Package }) {
+  const { locale, t } = useLocale();
+  const [open, setOpen] = useState(false);
+  const ps = t.packagesSection;
+  const title = locale === "en" ? pkg.title_en : pkg.title_id;
+  const summary = locale === "en" ? pkg.summary_en : pkg.summary_id;
+  const inclusions = locale === "en" ? pkg.inclusions_en : pkg.inclusions_id;
+  const unit = unitSuffix(pkg, locale);
+  const weekendDiffers = pkg.base_price_weekend !== pkg.base_price_weekday;
+
+  return (
+    <li className="border-t border-[var(--tv-border)] py-8 md:py-10">
+      <div className="md:grid md:grid-cols-12 md:gap-8">
+        <div className="md:col-span-7">
+          <h2 className="text-[21px] font-medium tracking-[-0.015em] text-[var(--tv-ink)] md:text-[24px]">{title}</h2>
+          <p className="tv-meta mt-1">
+            {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}
+          </p>
+          <p className="tv-body mt-3 text-[15px] leading-relaxed">{summary}</p>
+        </div>
+        <div className="mt-5 md:col-span-5 md:mt-0 md:text-right">
+          <p className="tv-num text-[20px] font-medium text-[var(--tv-ink)]">
+            {formatIDR(pkg.base_price_weekday)} <span className="text-[14px] font-normal text-[var(--tv-ink-muted)]">{unit}</span>
+          </p>
+          {weekendDiffers && (
+            <p className="tv-num mt-0.5 text-[13px] text-[var(--tv-ink-muted)]">
+              Weekend {formatIDR(pkg.base_price_weekend)}
+            </p>
+          )}
+          <div className="mt-4 flex items-center gap-5 md:justify-end">
+            <Link href={`/booking?pkg=${pkg.slug}`} className="tv-btn tv-btn-primary tv-btn-sm">
+              {locale === "en" ? "Pick a date" : "Pilih tanggal"}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]"
+            >
+              {open ? ps.hideDetails : locale === "en" ? "What's included" : "Termasuk apa saja"}
+              <Plus className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-45" : ""}`} />
+            </button>
+          </div>
+        </div>
+      </div>
+      {open && (
+        <ul className="mt-6 grid gap-x-8 gap-y-2 md:grid-cols-2">
+          {inclusions.map((inc, i) => (
+            <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">
+              <span className="mt-[0.7em] h-px w-3 shrink-0 bg-[var(--tv-ink-faint)]" />
+              {inc}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 export function PaketPage({ packages }: { packages: Package[] }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   return (
     <div>
       <PageIntro title={t.pages.paket.title} sub={t.pages.paket.sub} />
-      <section className="tv-section pt-10 md:pt-16">
+      <section className="pb-12 md:pb-16">
         <div className="tv-container">
-          <div className="md:hidden">
-            <PackageCards packages={packages} />
-          </div>
-          <div className="hidden md:block">
-            <PackageCatalog packages={packages} />
-          </div>
-          <p className="mt-8 flex flex-col gap-1 text-[14px] text-[var(--tv-ink-muted)] sm:flex-row sm:items-center sm:gap-3 md:mt-10 md:text-[15px]">
-            <span>{t.packagesSection.customNote}</span>
-            <Link href="/corporate" className="tv-link inline-flex min-h-[44px] items-center self-start">
-              {t.packagesSection.customLink}
-            </Link>
-          </p>
+          <ul className="border-b border-[var(--tv-border)]">
+            {packages.map((p) => (
+              <PackageRow key={p.id} pkg={p} />
+            ))}
+          </ul>
         </div>
+        <p className="tv-container mt-6 text-[14px] text-[var(--tv-ink-muted)]">
+          {t.packagesSection.customNote}{" "}
+          <Link href="/corporate" className="tv-link">
+            {locale === "en" ? "Ask for a quote" : "Minta penawaran"}
+          </Link>
+        </p>
       </section>
-      <div className="bg-[var(--tv-surface)]">
-        <RouteSection />
-      </div>
-      <ClosingCta />
+      <NextStep
+        text={locale === "en" ? "Not sure which one? Ask us." : "Bingung pilih yang mana? Tanya saja."}
+        cta={locale === "en" ? "Check dates" : "Cek jadwal"}
+        href="/booking"
+      />
     </div>
   );
 }
 
 export function ArmadaPage({ vehicles }: { vehicles: Vehicle[] }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   return (
     <div>
       <PageIntro title={t.pages.armada.title} sub={t.pages.armada.sub} />
-      <FleetSection vehicles={vehicles} />
-      <ClosingCta />
+      <FleetSection vehicles={vehicles} withHead={false} />
+      <NextStep
+        text={locale === "en" ? "See which vehicle is free on your date." : "Lihat mobil mana yang kosong di tanggal Anda."}
+        cta={locale === "en" ? "Check dates" : "Cek jadwal"}
+        href="/booking"
+      />
     </div>
   );
 }
 
 export function FaqPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   return (
     <div>
-      <PageIntro title={t.pages.faq.title} sub={t.pages.faq.sub} />
+      <PageIntro title={t.pages.faq.title} sub={t.pages.faq.sub} narrow />
       <FaqSection />
-      <ClosingCta />
+      <NextStep
+        text={locale === "en" ? "Ready to pick a date?" : "Siap pilih tanggal?"}
+        cta={locale === "en" ? "Check dates" : "Cek jadwal"}
+        href="/booking"
+      />
     </div>
   );
 }

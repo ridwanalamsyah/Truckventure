@@ -61,9 +61,8 @@ export default function CorporatePage() {
     <div className="tv-container tv-page">
       <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-5">
-          <p className="tv-eyebrow">Corporate</p>
-          <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">{c.title}</h1>
-          <p className="tv-lead mt-5">{c.subtitle}</p>
+          <h1 className="tv-h1 text-[var(--tv-ink)]">{c.title}</h1>
+          <p className="tv-lead mt-3">{c.subtitle}</p>
           <ul className="mt-12 border-b border-[var(--tv-border)]">
             {points.map(([title, desc]) => (
               <li key={title} className="border-t border-[var(--tv-border)] py-5">

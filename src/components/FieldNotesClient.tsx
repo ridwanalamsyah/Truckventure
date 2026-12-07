@@ -14,13 +14,13 @@ export function FieldNotesListClient({ notes }: { notes: FieldNote[] }) {
   return (
     <div className="tv-container tv-page">
       <div className="max-w-[44rem]">
-        <p className="tv-eyebrow">{en ? "Field Notes" : "Jurnal lapangan"}</p>
-        <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">
-          {en ? "Routes, gear and quiet tips from the Bandung highlands." : "Rute, perlengkapan, dan tips santai dari dataran tinggi Bandung."}
-        </h1>
+        <h1 className="tv-h1 text-[var(--tv-ink)]">{en ? "Journal" : "Jurnal"}</h1>
+        <p className="tv-lead mt-3">
+          {en ? "Routes, gear and tips for the Bandung highlands." : "Rute, perlengkapan, dan tips untuk dataran tinggi Bandung."}
+        </p>
       </div>
 
-      <ul className="mt-14 border-b border-[var(--tv-border)] md:mt-20">
+      <ul className="mt-10 border-b border-[var(--tv-border)] md:mt-14">
         {notes.map((note) => (
           <li key={note.id} className="border-t border-[var(--tv-border)]">
             <Link

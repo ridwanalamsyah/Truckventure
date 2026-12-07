@@ -90,7 +90,7 @@ function CekBookingContent() {
   return (
     <div className="tv-container-narrow tv-page">
       <h1 className="tv-h1 text-[var(--tv-ink)]">{c.title}</h1>
-      <p className="tv-lead mt-4">{c.subtitle}</p>
+      <p className="tv-lead mt-3">{c.subtitle}</p>
 
       <form
         onSubmit={(e) => {

@@ -9,16 +9,16 @@ import { buildWaLink } from "@/lib/whatsapp";
 import type { GiftVoucher, SiteSettings } from "@/lib/types";
 
 const PRESETS = [
-  { amount: 400000, id: "Half-Day Offroad", en: "Half-Day Offroad" },
-  { amount: 1150000, id: "Full-Day Curug & Highland", en: "Full-Day Waterfall & Highland" },
-  { amount: 1800000, id: "2D1N Overland Camp", en: "2D1N Overland Camp" },
-  { amount: 500000, id: "Saldo bebas", en: "Flexible credit" },
+  { amount: 400000, id: "Half-Day · 1 orang", en: "Half-Day · 1 guest" },
+  { amount: 850000, id: "Full-Day · 1 orang", en: "Full-Day · 1 guest" },
+  { amount: 1450000, id: "2D1N camp · 1 orang", en: "2D1N camp · 1 guest" },
+  { amount: 800000, id: "Half-Day · 2 orang", en: "Half-Day · 2 guests" },
 ];
 
 export default function VoucherPage() {
   const { locale } = useLocale();
   const en = locale === "en";
-  const [valueAmount, setValueAmount] = useState(500000);
+  const [valueAmount, setValueAmount] = useState(400000);
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [recipientName, setRecipientName] = useState("");
@@ -28,7 +28,7 @@ export default function VoucherPage() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<{ voucher: GiftVoucher; settings: SiteSettings } | null>(null);
 
-  const [checkCode, setCheckCode] = useState("GIFT-BDG-500");
+  const [checkCode, setCheckCode] = useState("");
   const [checkResult, setCheckResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleOrder(e: React.FormEvent) {
@@ -94,14 +94,11 @@ export default function VoucherPage() {
   return (
     <div className="tv-container tv-page">
       <div className="max-w-[44rem]">
-        <p className="tv-eyebrow">Gift Voucher</p>
-        <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">
-          {en ? "Give someone a morning above the clouds." : "Hadiahkan pagi di atas awan."}
-        </h1>
-        <p className="tv-lead mt-5">
+        <h1 className="tv-h1 text-[var(--tv-ink)]">Gift voucher</h1>
+        <p className="tv-lead mt-3">
           {en
-            ? "Valid for 12 months on any private Truckventure trip. Activated by manual bank transfer, redeemed with a code at booking."
-            : "Berlaku 12 bulan untuk semua trip privat Truckventure. Aktif setelah transfer manual, tinggal masukkan kodenya saat booking."}
+            ? "A trip as a gift. Valid for 12 months; the recipient enters the code when booking."
+            : "Hadiahkan trip. Berlaku 12 bulan, penerima tinggal masukkan kodenya saat booking."}
         </p>
       </div>
 
@@ -225,10 +222,7 @@ export default function VoucherPage() {
 
           <aside className="space-y-12 lg:col-span-5">
             <div className="lg:sticky lg:top-[calc(var(--tv-header-h)+32px)]">
-              <p className="tv-meta mb-4">{en ? "Preview" : "Pratinjau"}</p>
-              {card}
-
-              <form onSubmit={handleCheckVoucher} className="mt-12 border-t border-[var(--tv-border)] pt-8">
+              <form onSubmit={handleCheckVoucher} className="border-t border-[var(--tv-border)] pt-8 lg:border-t-0 lg:pt-0">
                 <label htmlFor="check-code" className="tv-label">
                   {en ? "Check a voucher" : "Cek status voucher"}
                 </label>
@@ -237,7 +231,7 @@ export default function VoucherPage() {
                     id="check-code"
                     value={checkCode}
                     onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
-                    placeholder="GIFT-BDG-500"
+                    placeholder="GIFT-XXXX"
                     className="tv-input tv-num uppercase"
                   />
                   <button type="submit" className="tv-btn tv-btn-secondary mt-2 shrink-0 rounded-[var(--tv-radius-sm)]">
@@ -272,23 +266,10 @@ function GiftCard({
   en: boolean;
 }) {
   return (
-    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[14px] bg-[var(--tv-surface)] p-6 shadow-[0_1px_0_rgba(22,26,24,0.04),0_24px_48px_-24px_rgba(22,26,24,0.25)] ring-1 ring-[var(--tv-border)] sm:p-8">
-      {/* checkered livery stripe */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-2"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, #161A18 50%, #C87A4B 50%)",
-          backgroundSize: "16px 100%",
-        }}
-        aria-hidden
-      />
+    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[14px] bg-[var(--tv-surface)] p-6 ring-1 ring-[var(--tv-border)] sm:p-8">
       <div className="flex h-full flex-col justify-between pb-2">
         <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--tv-ink)]">TRUCKVENTURE</p>
-            <p className="mt-0.5 text-[9.5px] tracking-[0.2em] text-[var(--tv-terracotta)]">GIFT VOUCHER</p>
-          </div>
+          <p className="text-[13px] text-[var(--tv-ink-muted)]">Truckventure · Gift voucher</p>
           <img src="/brand/logo_e_mark.png" alt="" className="h-9 w-auto" />
         </div>
         <div className="min-w-0">
@@ -296,9 +277,7 @@ function GiftCard({
           <p className="mt-0.5 truncate text-[22px] font-medium tracking-[-0.02em] text-[var(--tv-ink)] sm:text-[26px]">
             {recipient || (en ? "Recipient name" : "Nama penerima")}
           </p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--tv-ink-muted)]">
-            {message || "Beyond the Paved · Bandung highlands"}
-          </p>
+          {message && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--tv-ink-muted)]">{message}</p>}
         </div>
         <div className="flex items-end justify-between gap-4">
           <span className="tv-num text-[12px] text-[var(--tv-ink-muted)]">{code ?? "GIFT-•••-•••"}</span>

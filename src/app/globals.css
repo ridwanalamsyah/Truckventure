@@ -137,13 +137,13 @@ svg {
   }
 
   .tv-page {
-    padding-top: 48px;
-    padding-bottom: 112px;
+    padding-top: 40px;
+    padding-bottom: 80px;
   }
   @media (min-width: 768px) {
     .tv-page {
-      padding-top: 88px;
-      padding-bottom: 144px;
+      padding-top: 80px;
+      padding-bottom: 112px;
     }
   }
 
@@ -160,9 +160,9 @@ svg {
     text-wrap: balance;
   }
   .tv-h1 {
-    font-size: clamp(2rem, 1.55rem + 1.9vw, 3.25rem);
-    line-height: 1.07;
-    letter-spacing: -0.032em;
+    font-size: clamp(2rem, 1.65rem + 1.5vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     font-weight: 500;
     text-wrap: balance;
   }
@@ -185,15 +185,15 @@ svg {
     }
   }
   .tv-lead {
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
     line-height: 1.6;
     color: var(--tv-ink-muted);
-    max-width: 62ch;
+    max-width: 46ch;
     text-wrap: pretty;
   }
   @media (min-width: 768px) {
     .tv-lead {
-      font-size: 1.125rem;
+      font-size: 1.0625rem;
     }
   }
   .tv-body {

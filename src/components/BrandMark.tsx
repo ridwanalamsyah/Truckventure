@@ -11,7 +11,7 @@ import React from "react";
 export function BrandMark({ compact = false, tone = "dark" }: { compact?: boolean; tone?: "dark" | "light" }) {
   const light = tone === "light";
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex items-center gap-2.5">
       <span
         className={`flex shrink-0 items-center justify-center rounded-full transition-[background-color,padding] duration-300 ${
           light ? "bg-[var(--tv-canvas)] p-1.5" : "p-0"
@@ -27,21 +27,12 @@ export function BrandMark({ compact = false, tone = "dark" }: { compact?: boolea
           }`}
         />
       </span>
-      <span className="flex flex-col whitespace-nowrap leading-none">
-        <span
-          className={`text-[15px] font-semibold tracking-[0.08em] transition-colors duration-300 ${
-            light ? "text-[var(--tv-canvas)]" : "text-[var(--tv-ink)]"
-          }`}
-        >
-          TRUCKVENTURE
-        </span>
-        <span
-          className={`mt-1 text-[10.5px] font-medium tracking-[0.18em] transition-colors duration-300 ${
-            light ? "text-[var(--tv-sand)]" : "text-[var(--tv-terracotta)]"
-          }`}
-        >
-          OVERLAND · BANDUNG
-        </span>
+      <span
+        className={`whitespace-nowrap text-[16px] font-medium tracking-[-0.01em] transition-colors duration-300 ${
+          light ? "text-[var(--tv-canvas)]" : "text-[var(--tv-ink)]"
+        }`}
+      >
+        Truckventure
       </span>
     </span>
   );

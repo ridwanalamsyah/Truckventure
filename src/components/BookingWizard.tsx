@@ -54,6 +54,7 @@ export function BookingWizard({
   const [packageId, setPackageId] = useState(initialPkg);
   const [paxCount, setPaxCount] = useState(4);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [showAddons, setShowAddons] = useState(false);
 
   const [tripDate, setTripDate] = useState(defaultTripDate());
   const [availLoading, setAvailLoading] = useState(false);
@@ -260,8 +261,8 @@ export function BookingWizard({
   return (
     <div className="tv-container tv-page pb-36 lg:pb-[144px]">
       <div ref={topRef} className="scroll-mt-[calc(var(--tv-header-h)+24px)]" />
-      <h1 className="tv-h1 max-w-[18ch] text-[var(--tv-ink)]">{b.title}</h1>
-      <p className="tv-lead mt-4">{b.subtitle}</p>
+      <h1 className="tv-h1 text-[var(--tv-ink)]">{b.title}</h1>
+      <p className="tv-lead mt-3">{b.subtitle}</p>
 
       {/* Stepper */}
       <ol className="mt-10 grid grid-cols-3 gap-3 md:mt-14" aria-label={fmt(b.stepOf, { n: step })}>
@@ -343,7 +344,9 @@ export function BookingWizard({
                               {localizeDuration(pkg.duration_label, locale)} ·{" "}
                               {fmt(t.packagesSection.guestsMax, { n: pkg.max_pax })}
                             </span>
-                            <span className="tv-num">Weekend {formatIDR(pkg.base_price_weekend)}</span>
+                            {pkg.base_price_weekend !== pkg.base_price_weekday && (
+                              <span className="tv-num">Weekend {formatIDR(pkg.base_price_weekend)}</span>
+                            )}
                           </span>
                         </span>
                       </button>
@@ -405,8 +408,21 @@ export function BookingWizard({
               </section>
 
               <section>
-                <h2 className="tv-h3 text-[var(--tv-ink)]">{b.addonsTitle}</h2>
-                <div className="mt-5 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddons((v) => !v)}
+                  aria-expanded={showAddons || selectedAddons.length > 0}
+                  className="flex min-h-[44px] w-full items-center justify-between text-left"
+                >
+                  <h2 className="tv-h3 text-[var(--tv-ink)]">{b.addonsTitle}</h2>
+                  <Plus
+                    className={`h-4 w-4 text-[var(--tv-ink-muted)] transition-transform ${
+                      showAddons || selectedAddons.length > 0 ? "rotate-45" : ""
+                    }`}
+                  />
+                </button>
+                {(showAddons || selectedAddons.length > 0) && (
+                <div className="mt-4 space-y-3">
                   {addons.map((addon) => {
                     const checked = selectedAddons.includes(addon.id);
                     return (
@@ -435,6 +451,7 @@ export function BookingWizard({
                     );
                   })}
                 </div>
+                )}
               </section>
             </div>
           )}
@@ -591,7 +608,7 @@ export function BookingWizard({
                       <div className="sm:col-span-2">
                         <label htmlFor="voucher" className="tv-label">{b.voucherLabel}</label>
                         <div className="flex gap-2">
-                          <input id="voucher" className="tv-input uppercase" placeholder="GIFT-BDG-500" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())} />
+                          <input id="voucher" className="tv-input uppercase" placeholder="GIFT-XXXX" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())} />
                           <button type="button" onClick={checkVoucherLive} className="tv-btn tv-btn-secondary mt-2 shrink-0 rounded-[var(--tv-radius-sm)] px-5">
                             {b.checkVoucher}
                           </button>
@@ -740,7 +757,7 @@ export function BookingWizard({
         </div>
 
         {/* ── Summary ─────────────────────────────────────────── */}
-        <aside className="lg:col-span-5">
+        <aside className={`lg:col-span-5 ${step < 3 ? "max-lg:hidden" : ""}`}>
           <div className="lg:sticky lg:top-[calc(var(--tv-header-h)+32px)]">
             <div className="rounded-[var(--tv-radius)] bg-[var(--tv-surface)] p-6 ring-1 ring-[var(--tv-border)] sm:p-8">
               <p className="tv-meta">{b.summaryTitle}</p>

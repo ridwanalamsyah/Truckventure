@@ -13,7 +13,7 @@ function ReviewFormContent() {
 
   const [bookingCode, setBookingCode] = useState(searchParams.get("code") || "");
   const [authorName, setAuthorName] = useState("");
-  const [authorCity, setAuthorCity] = useState("Bandung");
+  const [authorCity, setAuthorCity] = useState("");
   const [rating, setRating] = useState(5);
   const [quote, setQuote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -52,14 +52,11 @@ function ReviewFormContent() {
 
   return (
     <div className="tv-container-narrow tv-page">
-      <p className="tv-eyebrow">{en ? "Guest review" : "Ulasan tamu"}</p>
-      <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">
+      <h1 className="tv-h1 text-[var(--tv-ink)]">
         {en ? "How was the trip?" : "Gimana trip kemarin?"}
       </h1>
-      <p className="tv-lead mt-5">
-        {en
-          ? "A few honest lines help future guests choose a route, and keep our local crew sharp."
-          : "Beberapa kalimat jujur dari Anda membantu calon tamu memilih rute, dan bikin kru lokal kami makin rapi."}
+      <p className="tv-lead mt-3">
+        {en ? "A few honest lines help the next guests decide." : "Beberapa kalimat jujur dari Anda membantu tamu berikutnya."}
       </p>
 
       {done ? (
