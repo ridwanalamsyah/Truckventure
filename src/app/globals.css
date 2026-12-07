@@ -496,3 +496,140 @@ input[type="number"].tv-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* ── Footer highland scene ─────────────────────────────── */
+/* The official Hilux PNG carries a stray hairline in its top 5px rows */
+img[src$="hilux_official.png"] {
+  clip-path: inset(1.6% 0 0 0);
+}
+.tv-scene {
+  --ridge-h: 140px;
+  --lane-h: 108px;
+  --road-h: 34px;
+  height: calc(var(--ridge-h) + var(--lane-h) + var(--road-h));
+}
+@media (min-width: 768px) {
+  .tv-scene {
+    --ridge-h: 230px;
+    --lane-h: 136px;
+    --road-h: 42px;
+  }
+}
+@media (min-width: 1280px) {
+  .tv-scene {
+    --ridge-h: 280px;
+    --lane-h: 152px;
+    --road-h: 48px;
+  }
+}
+.tv-scene-ridges {
+  height: var(--ridge-h);
+}
+.tv-scene-lane {
+  top: var(--ridge-h);
+  bottom: var(--road-h);
+}
+.tv-scene-road {
+  height: var(--road-h);
+}
+.tv-car {
+  --car-w: clamp(176px, 23vw, 330px);
+  bottom: calc(var(--road-h) - 12px);
+  width: var(--car-w);
+  will-change: transform;
+}
+.tv-car-jimny {
+  width: calc(var(--car-w) * 0.72);
+}
+.tv-car-body {
+  transform-origin: 78% 100%;
+}
+.tv-car[data-driving="false"] .tv-car-body {
+  animation: tv-brake 700ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.tv-car[data-driving="true"] .tv-car-body {
+  animation: tv-bob 260ms ease-in-out infinite alternate;
+}
+.tv-car-dust {
+  position: absolute;
+  left: 3%;
+  bottom: 6%;
+}
+.tv-car-dust i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #d8cdb8;
+  opacity: 0;
+}
+.tv-car[data-driving="true"] .tv-car-dust i {
+  animation: tv-dust 720ms linear infinite;
+}
+.tv-car[data-driving="true"] .tv-car-dust i:nth-child(2) {
+  animation-delay: 240ms;
+}
+.tv-car[data-driving="true"] .tv-car-dust i:nth-child(3) {
+  animation-delay: 480ms;
+}
+@keyframes tv-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes tv-brake {
+  0% {
+    transform: rotate(0);
+  }
+  35% {
+    transform: rotate(1.2deg);
+  }
+  70% {
+    transform: rotate(-0.35deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes tv-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-54px, -12px) scale(1.7);
+  }
+}
+
+/* Booking / hero: a selected vehicle rolls in from the left */
+@keyframes tv-drive-in {
+  0% {
+    transform: translateX(-55%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    transform: translateX(2%) rotate(0);
+  }
+  90% {
+    transform: translateX(0.5%) rotate(0.9deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+.tv-drive-in {
+  transform-origin: 78% 100%;
+  animation: tv-drive-in 1100ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}

@@ -463,11 +463,12 @@ export function BookingWizard({
                             aria-pressed={selected}
                             className={`tv-option flex-col items-stretch gap-0 p-0 ${availLoading ? "opacity-60" : ""}`}
                           >
-                            <span className="relative flex aspect-[16/9] items-end justify-center rounded-t-[var(--tv-radius)] bg-[var(--tv-canvas)] px-6 pb-4">
+                            <span className="relative flex aspect-[16/9] items-end justify-center overflow-hidden rounded-t-[var(--tv-radius)] bg-[var(--tv-canvas)] px-6 pb-4">
                               <img
+                                key={selected ? `${v.id}-go` : v.id}
                                 src={fleetImageFor(v.id)}
                                 alt=""
-                                className="max-h-full w-full object-contain object-bottom mix-blend-multiply"
+                                className={`max-h-full w-full object-contain object-bottom mix-blend-multiply ${selected ? "tv-drive-in" : ""}`}
                               />
                               <span
                                 className="tv-chip absolute right-3 top-3"

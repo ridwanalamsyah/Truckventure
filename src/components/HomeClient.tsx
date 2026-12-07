@@ -51,6 +51,9 @@ export function HomeClient({
 }) {
   const { locale, t } = useLocale();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [heroRun, setHeroRun] = useState({ hilux: 0, jimny: 0 });
+  const replay = (id: "hilux" | "jimny") => setHeroRun((r) => ({ ...r, [id]: r[id] + 1 }));
+  const replayLabel = locale === "en" ? "Drive it again" : "Jalankan lagi";
 
   const [leadReview, ...moreReviews] = reviews;
 
@@ -97,23 +100,30 @@ export function HomeClient({
               <Contours className="absolute inset-0 h-full w-full" />
               <div className="relative grid items-end gap-2 px-5 pb-8 pt-12 sm:grid-cols-12 sm:gap-0 sm:px-10 sm:pb-12 sm:pt-20">
                 <figure className="sm:col-span-7">
-                  <img
-                    src={FLEET_IMAGES.hilux}
-                    alt="White Toyota Hilux Double Cab — Truckventure livery"
-                    width={840}
-                    height={360}
-                    fetchPriority="high"
-                    className="w-full mix-blend-multiply"
-                  />
+                  <button type="button" onClick={() => replay("hilux")} aria-label={`Hilux 4×4 — ${replayLabel}`} className="block w-full cursor-pointer">
+                    <img
+                      key={`h${heroRun.hilux}`}
+                      src={FLEET_IMAGES.hilux}
+                      alt="White Toyota Hilux Double Cab — Truckventure livery"
+                      width={840}
+                      height={360}
+                      fetchPriority="high"
+                      className="tv-drive-in w-full mix-blend-multiply"
+                    />
+                  </button>
                 </figure>
                 <figure className="mx-auto w-[78%] sm:col-span-5 sm:-ml-6 sm:w-full">
-                  <img
-                    src={FLEET_IMAGES.jimny}
-                    alt="Petrol-Blue Suzuki Jimny — Truckventure livery"
-                    width={690}
-                    height={370}
-                    className="w-full mix-blend-multiply"
-                  />
+                  <button type="button" onClick={() => replay("jimny")} aria-label={`Jimny 4×4 — ${replayLabel}`} className="block w-full cursor-pointer">
+                    <img
+                      key={`j${heroRun.jimny}`}
+                      src={FLEET_IMAGES.jimny}
+                      alt="Petrol-Blue Suzuki Jimny — Truckventure livery"
+                      width={690}
+                      height={370}
+                      style={heroRun.jimny === 0 ? { animationDelay: "220ms" } : undefined}
+                      className="tv-drive-in w-full mix-blend-multiply"
+                    />
+                  </button>
                 </figure>
               </div>
             </div>

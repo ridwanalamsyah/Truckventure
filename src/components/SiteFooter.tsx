@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLocale } from "./LocaleProvider";
 import { PUBLIC_WA_NUMBER } from "@/lib/media";
 import { buildWaLink } from "@/lib/whatsapp";
+import { HighlandScene } from "./footer/HighlandScene";
 
 export function SiteFooter() {
   const { locale, t } = useLocale();
@@ -28,7 +29,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)]">
-      <div className="tv-container grid gap-12 py-16 md:grid-cols-12 md:gap-10 md:py-24">
+      <div className="tv-container grid gap-12 pb-12 pt-16 md:grid-cols-12 md:gap-10 md:pb-16 md:pt-24">
         <div className="md:col-span-5">
           <img
             src="/brand/logo_e_outro.png"
@@ -67,12 +68,17 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="tv-container">
-        <div className="flex flex-col gap-2 border-t border-[var(--tv-border)] py-8 text-[13px] text-[var(--tv-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <span className="tv-num">
+      <HighlandScene locale={locale} />
+
+      <div className="bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
+        <div className="tv-container flex flex-col gap-2 py-6 text-[13px] sm:flex-row sm:items-center sm:justify-between">
+          <span className="tv-num opacity-80">
             © {new Date().getFullYear()} {t.footer.rights}
           </span>
-          <span>Beyond the Paved.</span>
+          <span className="flex items-center gap-3 opacity-80">
+            <span>Beyond the Paved.</span>
+            <span className="tv-num hidden sm:inline">{locale === "en" ? "768 → 1,425 m asl" : "768 → 1.425 mdpl"}</span>
+          </span>
         </div>
       </div>
     </footer>
