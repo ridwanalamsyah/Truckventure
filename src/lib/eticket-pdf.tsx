@@ -38,16 +38,13 @@ const styles = StyleSheet.create({
   status: {
     marginTop: 6,
     alignSelf: "flex-end",
-    fontSize: 7.5,
-    color: C.ink,
     borderWidth: 0.75,
     borderColor: C.ink,
     borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingTop: 3,
-    paddingBottom: 2,
-    textAlign: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
+  statusText: { fontSize: 7.5, color: C.ink, lineHeight: 1 },
   hero: { marginTop: 34, paddingBottom: 18, borderBottomWidth: 0.75, borderBottomColor: C.ink },
   eyebrow: { fontSize: 8, color: C.muted },
   title: { fontFamily: "Helvetica", fontSize: 24, letterSpacing: -0.6, marginTop: 6, lineHeight: 1.1 },
@@ -173,7 +170,9 @@ function EticketDocument(data: EticketPdfData) {
           <View>
             <Text style={styles.docType}>Invoice & E-Ticket</Text>
             <Text style={styles.code}>{booking.booking_code}</Text>
-            <Text style={styles.status}>{t.statusLabels[booking.status]}</Text>
+            <View style={styles.status}>
+              <Text style={styles.statusText}>{t.statusLabels[booking.status]}</Text>
+            </View>
           </View>
         </View>
 
