@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -9,29 +9,24 @@ import { LOCALE_COOKIE } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import "./globals.css";
 
-const instrumentSerif = Instrument_Serif({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
-
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-plus-jakarta-sans",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "TRUCKVENTURE · Overland Bandung — Beyond the Paved.",
+  title: "TRUCKVENTURE · Overland Bandung",
   description:
-    "Operator ekspedisi privat 4x4 & highland camping di Bandung mulai Rp 400K. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny.",
+    "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny.",
 };
 
 export default async function RootLayout({
@@ -46,9 +41,9 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[var(--tv-canvas)] text-[var(--tv-ink)] antialiased">
+      <body className="min-h-screen bg-[var(--tv-canvas)] text-[var(--tv-ink)] antialiased selection:bg-[var(--tv-ink)] selection:text-[var(--tv-canvas)]">
         <TrackingScripts />
         <LocaleProvider initialLocale={initialLocale}>
           <SiteHeader />

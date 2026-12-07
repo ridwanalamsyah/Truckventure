@@ -3,14 +3,14 @@
 :root {
   --tv-canvas: #F8F6F1;
   --tv-surface: #FFFFFF;
-  --tv-surface-warm: #F1EDE4;
+  --tv-surface-warm: #F2EFE8;
   --tv-ink: #161A18;
-  --tv-ink-muted: #4A524D;
+  --tv-ink-muted: #5A625D;
   --tv-olive: #4E5B52;
   --tv-terracotta: #C87A4B;
   --tv-sand: #C9B08C;
-  --tv-border: #E4DFD3;
-  --tv-border-strong: #CEC7B7;
+  --tv-border: #E6E1D6;
+  --tv-border-strong: #D2CBBCE6;
   --tv-danger: #9B3A2B;
   --tv-success: #2F5D46;
 }
@@ -26,8 +26,7 @@
   --color-sand: var(--tv-sand);
   --color-border: var(--tv-border);
   --color-border-strong: var(--tv-border-strong);
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
-  --font-sans: var(--font-plus-jakarta-sans), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
@@ -40,45 +39,37 @@ html {
 body {
   background-color: var(--tv-canvas);
   color: var(--tv-ink);
-  font-family: var(--font-plus-jakarta-sans), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.6;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Clean minimalist display heading — zero condensed AI serif */
 .font-editorial {
-  font-family: var(--font-instrument-serif), Georgia, serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
 
 .font-code {
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-/* Subtle topographic contour pattern for editorial headers (no neon/purple gradients) */
+/* Pure calm Alabaster surface (no diagonal lines or gradients) */
 .topo-surface {
-  background-color: var(--tv-surface-warm);
-  background-image:
-    radial-gradient(ellipse 120% 80% at 15% 20%, rgba(201, 176, 140, 0.16), transparent 60%),
-    repeating-linear-gradient(
-      -24deg,
-      rgba(22, 26, 24, 0.025) 0px,
-      rgba(22, 26, 24, 0.025) 1px,
-      transparent 1px,
-      transparent 22px
-    );
+  background-color: var(--tv-canvas);
 }
 
-/* Tactile button press */
 .btn-tactile {
-  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
 .btn-tactile:active {
   transform: translateY(1px);
 }
 
-/* Clean focus ring for WCAG AA keyboard accessibility */
 :focus-visible {
-  outline: 2px solid var(--tv-terracotta);
-  outline-offset: 2px;
+  outline: 1.5px solid var(--tv-ink);
+  outline-offset: 3px;
 }

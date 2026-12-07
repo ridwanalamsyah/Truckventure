@@ -458,17 +458,14 @@ export function BookingWizard({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-16">
-      <p className="font-code text-[11px] uppercase tracking-[0.2em] text-[var(--tv-terracotta)]">
-        LIVE FLEET RESERVATION
-      </p>
-      <h1 className="mt-2 font-editorial text-4xl text-[var(--tv-ink)] sm:text-5xl">
+    <div className="mx-auto max-w-5xl px-6 py-14 md:py-20">
+      <h1 className="text-3xl font-medium tracking-[-0.03em] text-[var(--tv-ink)] sm:text-4xl">
         {t.booking.title}
       </h1>
       <p className="mt-2 text-sm text-[var(--tv-ink-muted)]">{t.booking.subtitle}</p>
 
-      {/* Stepper */}
-      <div className="mt-8 grid grid-cols-3 gap-2 border-b border-[var(--tv-border)] pb-4">
+      {/* Minimal Stepper */}
+      <div className="mt-10 flex gap-8 border-b border-[var(--tv-border)] pb-4">
         {t.booking.steps.map((label, idx) => {
           const stepNum = (idx + 1) as 1 | 2 | 3;
           const active = step === stepNum;
@@ -478,12 +475,12 @@ export function BookingWizard({
               key={label}
               type="button"
               onClick={() => stepNum < step && setStep(stepNum)}
-              className={`rounded-sm border px-3 py-2.5 text-left font-code text-xs transition-colors ${
+              className={`text-left text-xs transition-colors ${
                 active
-                  ? "border-[var(--tv-ink)] bg-[var(--tv-ink)] text-[var(--tv-canvas)]"
+                  ? "font-semibold text-[var(--tv-ink)]"
                   : done
-                  ? "border-[var(--tv-olive)] bg-[var(--tv-surface-warm)] text-[var(--tv-ink)]"
-                  : "border-[var(--tv-border)] bg-[var(--tv-surface)] text-[var(--tv-ink-muted)]"
+                  ? "font-medium text-[var(--tv-olive)] hover:text-[var(--tv-ink)]"
+                  : "text-[var(--tv-ink-muted)]"
               }`}
             >
               {label}
@@ -691,9 +688,9 @@ export function BookingWizard({
                             </span>
                           </div>
                           <img
-                            src={v.image_url}
+                            src={v.id.includes("jimny") ? "/media/jimny_official.png" : "/media/hilux_official.png"}
                             alt={v.name}
-                            className="my-3 h-28 w-full object-contain"
+                            className="my-4 h-32 w-full object-contain"
                           />
                           <p className="font-editorial text-xl text-[var(--tv-ink)]">{v.name}</p>
                           <p className="mt-1 flex items-center gap-1 font-code text-[11px] text-[var(--tv-olive)]">

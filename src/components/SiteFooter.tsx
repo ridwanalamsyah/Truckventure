@@ -12,82 +12,84 @@ export function SiteFooter() {
   if (pathname === "/links" || pathname.startsWith("/admin")) return null;
 
   return (
-    <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-surface-warm)] pb-24 pt-14 md:pb-14">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <div className="flex items-center gap-3">
-            <img
-              src="/brand/logo_e_outro.png"
-              alt="TRUCKVENTURE Logo"
-              className="h-10 w-10 rounded-sm object-contain"
-            />
-            <div>
-              <p className="font-editorial text-2xl text-[var(--tv-ink)]">TRUCKVENTURE</p>
-              <p className="font-code text-[11px] uppercase tracking-[0.16em] text-[var(--tv-olive)]">
-                Overland Bandung · {t.tagline}
-              </p>
-            </div>
-          </div>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--tv-ink-muted)]">
+    <footer className="border-t border-[var(--tv-border)] bg-[var(--tv-canvas)] pb-28 pt-20 md:pb-20">
+      <div className="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-12">
+        <div className="md:col-span-6">
+          <img
+            src="/brand/logo_e_outro.png"
+            alt="TRUCKVENTURE Overland Bandung"
+            className="h-14 w-auto object-contain"
+          />
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-[var(--tv-ink-muted)]">
             {locale === "en"
-              ? "Private 4x4 overland & highland camping operator in Bandung. Own fleet, local crew, all-in camp setup."
-              : "Operator ekspedisi privat 4x4 & camping dataran tinggi Bandung. Armada milik sendiri, kru lokal, konsep all-in."}
+              ? "Private 4x4 overland & highland camping in Bandung. In-house Hilux & Jimny fleet, max 6 guests per unit."
+              : "Ekspedisi privat 4x4 & camping dataran tinggi Bandung. Armada Hilux & Jimny milik sendiri, maksimal 6 orang per unit."}
           </p>
-          <p className="mt-4 font-code text-xs text-[var(--tv-olive)]">
-            6°55&apos;S · 107°36&apos;E · Dago Giri, Bandung
+          <p className="mt-4 font-code text-xs text-[var(--tv-ink-muted)]">
+            Dago Giri, Bandung · 6°55&apos;S 107°36&apos;E
           </p>
         </div>
 
-        <div className="md:col-span-4">
-          <p className="font-code text-[11px] uppercase tracking-[0.18em] text-[var(--tv-olive)]">
-            {locale === "en" ? "Navigation" : "Navigasi"}
+        <div className="md:col-span-3">
+          <p className="text-xs font-medium text-[var(--tv-ink)]">
+            {locale === "en" ? "Explore" : "Jelajah"}
           </p>
-          <ul className="mt-3 space-y-2 text-sm text-[var(--tv-ink)]">
+          <ul className="mt-4 space-y-3 text-sm text-[var(--tv-ink-muted)]">
             <li>
-              <Link href="/booking" className="hover:text-[var(--tv-terracotta)]">
+              <Link href="/booking" className="hover:text-[var(--tv-ink)]">
                 {t.nav.booking}
               </Link>
             </li>
             <li>
-              <Link href="/cek-booking" className="hover:text-[var(--tv-terracotta)]">
+              <Link href="/cek-booking" className="hover:text-[var(--tv-ink)]">
                 {t.nav.checkBooking}
               </Link>
             </li>
             <li>
-              <Link href="/corporate" className="hover:text-[var(--tv-terracotta)]">
-                {t.nav.corporate}
+              <Link href="/voucher" className="hover:text-[var(--tv-ink)]">
+                Gift Voucher
               </Link>
             </li>
             <li>
-              <Link href="/links" className="hover:text-[var(--tv-terracotta)]">
-                Link-in-Bio (/links)
+              <Link href="/field-notes" className="hover:text-[var(--tv-ink)]">
+                Field Notes
               </Link>
             </li>
           </ul>
         </div>
 
         <div className="md:col-span-3">
-          <p className="font-code text-[11px] uppercase tracking-[0.18em] text-[var(--tv-olive)]">
-            {locale === "en" ? "Operations" : "Operasional"}
+          <p className="text-xs font-medium text-[var(--tv-ink)]">
+            {locale === "en" ? "More" : "Lainnya"}
           </p>
-          <ul className="mt-3 space-y-2 text-sm text-[var(--tv-ink-muted)]">
-            <li>White Toyota Hilux Double Cab</li>
-            <li>Petrol-Blue Suzuki Jimny</li>
-            <li className="pt-2">
-              <Link
-                href="/admin"
-                className="font-code text-xs text-[var(--tv-olive)] underline underline-offset-4 hover:text-[var(--tv-ink)]"
-              >
-                Panel Admin &amp; Kru →
+          <ul className="mt-4 space-y-3 text-sm text-[var(--tv-ink-muted)]">
+            <li>
+              <Link href="/corporate" className="hover:text-[var(--tv-ink)]">
+                Corporate &amp; Gathering
+              </Link>
+            </li>
+            <li>
+              <Link href="/review" className="hover:text-[var(--tv-ink)]">
+                {locale === "en" ? "Guest Review" : "Ulasan Alumni"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/links" className="hover:text-[var(--tv-ink)]">
+                Links
+              </Link>
+            </li>
+            <li>
+              <Link href="/admin" className="hover:text-[var(--tv-ink)]">
+                Admin
               </Link>
             </li>
           </ul>
         </div>
       </div>
 
-      <div className="mx-auto mt-10 flex max-w-6xl flex-col justify-between gap-2 border-t border-[var(--tv-border)] px-4 pt-6 text-xs text-[var(--tv-ink-muted)] sm:flex-row sm:px-6">
-        <span>© {new Date().getFullYear()} TRUCKVENTURE · Overland Bandung.</span>
-        <span className="font-code">Beyond the Paved.</span>
+      <div className="mx-auto mt-16 flex max-w-5xl flex-col justify-between gap-2 border-t border-[var(--tv-border)] px-6 pt-8 text-xs text-[var(--tv-ink-muted)] sm:flex-row">
+        <span>© {new Date().getFullYear()} Truckventure Overland Bandung</span>
+        <span>Beyond the Paved.</span>
       </div>
     </footer>
   );

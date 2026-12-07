@@ -46,11 +46,8 @@ export default function CorporatePage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-20">
-      <p className="font-code text-[11px] uppercase tracking-[0.2em] text-[var(--tv-terracotta)]">
-        CORPORATE &amp; COMMUNITY EXPEDITION
-      </p>
-      <h1 className="mt-2 font-editorial text-4xl text-[var(--tv-ink)] sm:text-5xl">
+    <div className="mx-auto max-w-3xl px-6 py-14 md:py-20">
+      <h1 className="text-3xl font-medium tracking-[-0.03em] text-[var(--tv-ink)] sm:text-4xl">
         {t.corporate.title}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--tv-ink-muted)]">

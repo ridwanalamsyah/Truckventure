@@ -110,11 +110,8 @@ function CekBookingContent() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
-      <p className="font-code text-[11px] uppercase tracking-[0.2em] text-[var(--tv-olive)]">
-        SELF-SERVICE E-TICKET PORTAL
-      </p>
-      <h1 className="mt-2 font-editorial text-4xl text-[var(--tv-ink)] sm:text-5xl">
+    <div className="mx-auto max-w-4xl px-6 py-14 md:py-20">
+      <h1 className="text-3xl font-medium tracking-[-0.03em] text-[var(--tv-ink)] sm:text-4xl">
         {t.checkBooking.title}
       </h1>
       <p className="mt-2 text-sm text-[var(--tv-ink-muted)]">{t.checkBooking.subtitle}</p>
