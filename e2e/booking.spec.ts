@@ -14,7 +14,7 @@ const PNG = Buffer.from(
 
 test.use({ extraHTTPHeaders: ip() });
 
-test("book a trip, pay by transfer and find it again", async ({ page }) => {
+test("book a trip, pay by transfer and find it again", async ({ page }, testInfo) => {
   await page.goto("/booking");
 
   // Step 1: trip and group size
@@ -27,7 +27,9 @@ test("book a trip, pay by transfer and find it again", async ({ page }) => {
   // Step 2: a date two months out (nothing booked there yet), then a car
   await page.getByRole("button", { name: "Bulan berikutnya" }).click();
   await page.getByRole("button", { name: "Bulan berikutnya" }).click();
-  const day = page.locator("button[aria-label^='20']:not([disabled])").nth(9);
+  // Each browser project books its own day, since they share one test database
+  const offset = ["mobile", "firefox", "safari-iphone", "safari-desktop"].indexOf(testInfo.project.name);
+  const day = page.locator("button[aria-label^='20']:not([disabled])").nth(9 + Math.max(0, offset) * 2);
   await day.click();
   const car = page.getByRole("button", { name: /Toyota Hilux/ });
   await car.click();
@@ -63,13 +65,13 @@ test("book a trip, pay by transfer and find it again", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("the guest list link lets a friend add themselves", async ({ page, request }) => {
+test("the guest list link lets a friend add themselves", async ({ page, request }, testInfo) => {
   const res = await request.post("/api/bookings", {
     headers: ip(),
     data: {
       package_id: "pkg-halfday",
       vehicle_id: "veh-jimny-01",
-      trip_date: new Date(Date.now() + 70 * 86400_000).toISOString().slice(0, 10),
+      trip_date: new Date(Date.now() + (70 + testInfo.project.name.length * 3) * 86400_000).toISOString().slice(0, 10),
       pax_count: 3,
       addon_ids: [],
       customer_name: "Andi Wijaya",
