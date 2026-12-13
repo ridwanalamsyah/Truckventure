@@ -3,8 +3,9 @@
 import React, { useEffect, useRef } from "react";
 
 /**
- * Fades + lifts its children in once they scroll into view. Content stays visible
- * without JS (the hidden state only applies under html.tv-js) and with reduced motion.
+ * Fades + lifts its children in. Whatever is on screen at load animates from the server
+ * HTML (CSS only, so it never waits for JS); anything below the fold is hidden once the
+ * page is interactive and lifted in when it scrolls into view.
  */
 export function Reveal({
   children,
@@ -21,11 +22,13 @@ export function Reveal({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || el.getBoundingClientRect().top < window.innerHeight) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.dataset.wait = "true";
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          el.dataset.in = "true";
+          el.dataset.wait = "false";
           io.disconnect();
         }
       },

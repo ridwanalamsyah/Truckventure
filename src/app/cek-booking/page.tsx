@@ -9,7 +9,7 @@ import { GroupShare } from "@/components/booking/GroupShare";
 import { DatePicker, localDateStr } from "@/components/booking/DatePicker";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { statusTone } from "@/lib/status";
-import { fleetImageFor } from "@/lib/media";
+import { fleetImageFor, optimized } from "@/lib/media";
 import type { Booking, BookingAddonItem, Package, SiteSettings, Vehicle } from "@/lib/types";
 
 interface LookupPayload {
@@ -154,7 +154,8 @@ function CekBookingContent() {
             {data.vehicle && (
               <div className="mx-6 mt-6 flex aspect-[21/8] items-end justify-center rounded-[var(--tv-radius-sm)] bg-[var(--tv-canvas)] px-8 pb-3 sm:mx-8">
                 <img
-                  src={fleetImageFor(data.vehicle.id)}
+                  {...optimized(fleetImageFor(data.vehicle.id), [384, 640])}
+                  sizes="320px"
                   alt={data.vehicle.name}
                   className="max-h-full w-auto object-contain mix-blend-multiply"
                 />

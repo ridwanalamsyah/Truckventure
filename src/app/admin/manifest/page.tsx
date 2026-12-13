@@ -8,7 +8,7 @@ import { bookingEndDate, readDb } from "@/lib/store";
 import { PrintButton } from "./PrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Manifest · TRUCKVENTURE", robots: { index: false } };
+export const metadata: Metadata = { title: "Manifest", robots: { index: false } };
 
 function todayWib() {
   return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);

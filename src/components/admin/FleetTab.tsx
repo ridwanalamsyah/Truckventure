@@ -5,7 +5,7 @@ import { addDaysStr, packageDays } from "@/lib/dates";
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { formatTripDate } from "@/lib/i18n";
-import { fleetImageFor } from "@/lib/media";
+import { fleetImageFor, optimized } from "@/lib/media";
 import { localDateStr } from "../booking/DatePicker";
 import type { AdminActions, OverviewData } from "./useAdmin";
 import { Block, Empty, Field, PanelHeader, inputCls, smallBtn } from "./ui";
@@ -78,7 +78,7 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
           {data.vehicles.map((v) => (
             <div key={v.id}>
               <div className="flex items-center gap-3">
-                <img src={fleetImageFor(v.id)} alt="" className="h-8 w-auto mix-blend-multiply" />
+                <img {...optimized(fleetImageFor(v.id), [128])} alt="" className="h-8 w-auto mix-blend-multiply" />
                 <p className="text-[14px] font-medium text-[var(--tv-ink)]">{v.short_name}</p>
                 <span className="tv-num text-[12px] text-[var(--tv-ink-muted)]">{v.plate_number}</span>
               </div>

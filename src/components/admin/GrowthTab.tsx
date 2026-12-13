@@ -156,7 +156,7 @@ function Reviews({ data, actions }: { data: OverviewData; actions: AdminActions 
                 <span className="text-[var(--tv-ink-muted)]"> · {r.author_city}</span>
               </p>
               <span className="flex items-center gap-2">
-                <span className="flex" aria-label={`${r.rating} bintang`}>
+                <span className="flex" role="img" aria-label={`${r.rating} bintang`}>
                   {Array.from({ length: 5 }, (_, n) => (
                     <Star key={n} className={`h-3.5 w-3.5 ${n < r.rating ? "fill-[var(--tv-sand)] text-[var(--tv-sand)]" : "text-[var(--tv-border-strong)]"}`} strokeWidth={1.25} />
                   ))}

@@ -1,6 +1,14 @@
 import React from "react";
 import { expireOverdueHolds, readDb, publicSettings } from "@/lib/store";
 import { BookingWizard } from "@/components/BookingWizard";
+import { pageMeta } from "@/lib/seo";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = pageMeta(
+  "/booking",
+  "Cek jadwal & booking",
+  "Lihat tanggal kosong Hilux dan Jimny secara langsung, pilih paket, lalu tahan jadwal 2 jam sambil transfer. Tanpa akun, cukup nomor WhatsApp."
+);
 
 export const dynamic = "force-dynamic";
 

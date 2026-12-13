@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { FLEET_IMAGES } from "@/lib/media";
+import { FLEET_IMAGES, optimized } from "@/lib/media";
 
 /**
  * Footer landscape: halftone ridges of the Bandung highlands. When it scrolls into view the
@@ -248,7 +248,9 @@ export function HighlandScene({
               <i />
             </span>
             <img
-              src={FLEET_IMAGES[id]}
+              {...optimized(FLEET_IMAGES[id], [256, 384, 640])}
+              sizes="250px"
+              loading="lazy"
               alt=""
               draggable={false}
               className="tv-car-body block w-full select-none"

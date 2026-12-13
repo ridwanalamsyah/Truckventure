@@ -7,6 +7,7 @@ import { useLocale } from "./LocaleProvider";
 import { formatWa, useContact } from "./ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 import { HighlandScene } from "./footer/HighlandScene";
+import { optimized } from "@/lib/media";
 
 export function SiteFooter() {
   const { locale, t } = useLocale();
@@ -32,10 +33,10 @@ export function SiteFooter() {
           <div className="tv-container grid grid-cols-2 gap-x-6 gap-y-10 pt-14 md:grid-cols-12 md:gap-10 md:pt-20">
             <div className="col-span-2 md:col-span-5">
               <img
-                src="/brand/logo_e_outro.png"
+                {...optimized("/brand/logo_e_outro.png", [128, 256])}
+                sizes="128px"
+                loading="lazy"
                 alt="TRUCKVENTURE Overland Bandung"
-                width={600}
-                height={562}
                 className="h-20 w-auto md:h-24"
               />
               <p className="tv-body mt-5 max-w-[38ch] text-[14px]">

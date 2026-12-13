@@ -54,3 +54,26 @@ export const FLEET_IMAGES = {
 export function fleetImageFor(vehicleId: string): string {
   return vehicleId.includes("jimny") ? FLEET_IMAGES.jimny : FLEET_IMAGES.hilux;
 }
+
+/** Pixel size of each local image, so pages can reserve space before it loads. */
+const SIZES: Record<string, [number, number]> = {
+  "/media/hilux_official.png": [840, 360],
+  "/media/jimny_official.png": [690, 370],
+  "/brand/logo_e_mark.png": [448, 421],
+  "/brand/logo_e_outro.png": [600, 562],
+};
+
+/**
+ * Same file, smaller bytes: points the browser at Next's image optimizer, which serves
+ * WebP/AVIF resized to the widths given (each must be one of Next's allowed sizes).
+ */
+export function optimized(src: string, widths: number[]): { src: string; srcSet: string; width?: number; height?: number } {
+  const url = (w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=80`;
+  const [width, height] = SIZES[src] ?? [];
+  return {
+    src: url(widths[widths.length - 1]),
+    srcSet: widths.map((w) => `${url(w)} ${w}w`).join(", "),
+    width,
+    height,
+  };
+}

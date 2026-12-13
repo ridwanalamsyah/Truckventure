@@ -5,6 +5,7 @@ import { LocaleProvider } from "@/components/LocaleProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { readDb } from "@/lib/store";
+import { pageMeta, SITE_NAME, siteUrl } from "@/lib/seo";
 import { ContactProvider } from "@/components/ContactProvider";
 import { TrackingScripts } from "@/components/TrackingScripts";
 import { LOCALE_COOKIE } from "@/lib/i18n";
@@ -25,10 +26,18 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const home = pageMeta(
+  "/",
+  "Trip 4x4 privat & camping di Bandung",
+  "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K per orang. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny."
+);
+
 export const metadata: Metadata = {
-  title: "TRUCKVENTURE · Overland Bandung",
-  description:
-    "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K per orang. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny.",
+  ...home,
+  metadataBase: new URL(siteUrl()),
+  title: { default: `Truckventure · Trip 4x4 privat & camping di Bandung`, template: `%s · ${SITE_NAME}` },
+  applicationName: "Truckventure",
+  icons: { icon: "/brand/logo_e_mark.png", apple: "/brand/logo_e_mark.png" },
 };
 
 export default async function RootLayout({
@@ -48,9 +57,6 @@ export default async function RootLayout({
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('tv-js')" }} />
-      </head>
       <body className="min-h-screen bg-[var(--tv-canvas)] text-[var(--tv-ink)] antialiased selection:bg-[var(--tv-ink)] selection:text-[var(--tv-canvas)]">
         <TrackingScripts />
         <LocaleProvider initialLocale={initialLocale}>

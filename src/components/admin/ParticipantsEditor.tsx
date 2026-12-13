@@ -60,7 +60,7 @@ export function ParticipantsEditor({
                 <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--tv-ink-muted)]">
                   {p.phone && <span className="tv-num">{p.phone}</span>}
                   {p.phone && p.notes ? " · " : ""}
-                  {p.notes && <span className="text-[var(--tv-terracotta)]">{p.notes}</span>}
+                  {p.notes && <span className="text-[var(--tv-terracotta-ink)]">{p.notes}</span>}
                 </p>
               )}
             </div>

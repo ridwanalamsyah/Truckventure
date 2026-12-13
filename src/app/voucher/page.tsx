@@ -7,6 +7,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { formatIDR, formatTripDate } from "@/lib/i18n";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { GiftVoucher, SiteSettings } from "@/lib/types";
+import { optimized } from "@/lib/media";
 
 const PRESETS = [
   { amount: 400000, id: "Half-Day · 1 orang", en: "Half-Day · 1 guest" },
@@ -270,7 +271,7 @@ function GiftCard({
       <div className="flex h-full flex-col justify-between pb-2">
         <div className="flex items-start justify-between">
           <p className="text-[13px] text-[var(--tv-ink-muted)]">Truckventure · Gift voucher</p>
-          <img src="/brand/logo_e_mark.png" alt="" className="h-9 w-auto" />
+          <img {...optimized("/brand/logo_e_mark.png", [48, 96])} sizes="40px" alt="" className="h-9 w-auto" />
         </div>
         <div className="min-w-0">
           <p className="text-[12px] text-[var(--tv-ink-muted)]">{en ? "For" : "Untuk"}</p>

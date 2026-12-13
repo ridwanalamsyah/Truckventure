@@ -48,7 +48,10 @@ Lihat panduan di `public/ASSETS_README.md`. Logo resmi `public/brand/logo_e_outr
 
 ## Pengujian Otomatis
 
+Semua tes jalan otomatis di GitHub Actions setiap ada PR dan push ke `main`. Rincian setiap jenis tes ada di [docs/TESTING.md](docs/TESTING.md), dan skenario uji manual untuk owner/staf ada di [docs/UAT.md](docs/UAT.md).
+
 ```bash
-npm test
-npm run build
+npm run test:all        # cek tipe + unit + build + semua tes browser
+npm run test:security   # pen test & balapan booking saja
+npm run test:a11y       # aksesibilitas (WCAG 2.1 AA)
 ```

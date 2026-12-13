@@ -62,3 +62,18 @@ test("the day manifest prints for staff", async ({ page }) => {
   expect(res?.status()).toBe(200);
   await expect(page.getByText("MANIFEST HARIAN")).toBeVisible();
 });
+
+test("the signed-in panel meets WCAG 2.1 AA on every tab", async ({ page }) => {
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  await signIn(page, "owner");
+  const tabs = page.getByRole("navigation", { name: "Admin" }).getByRole("button");
+  const count = await tabs.count();
+  const problems: string[] = [];
+  for (let i = 0; i < count; i++) {
+    await tabs.nth(i).click();
+    await page.waitForTimeout(300);
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    for (const v of r.violations) problems.push(`tab ${i}: ${v.impact} ${v.id} → ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});

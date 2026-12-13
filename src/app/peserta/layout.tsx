@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Data peserta · TRUCKVENTURE",
+  title: "Data peserta",
   robots: { index: false, follow: false },
 };
 

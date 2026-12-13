@@ -33,8 +33,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
   poweredByHeader: false,
+  // Put <title>, description and share tags in <head> for every visitor, not only known bots,
+  // so link previews and audits always find them
+  htmlLimitedBots: /.*/,
   images: {
-    unoptimized: true,
+    // Car and logo PNGs are served as WebP/AVIF at the size shown (same source files)
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   async headers() {
     return [

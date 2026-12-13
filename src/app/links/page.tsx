@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { LocaleSwitch } from "@/components/SiteHeader";
-import { FLEET_IMAGES } from "@/lib/media";
+import { FLEET_IMAGES, optimized } from "@/lib/media";
 import { useContact } from "@/components/ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 
@@ -33,18 +33,17 @@ export default function LinksPage() {
         <header className="mt-6 flex flex-col items-center text-center">
           <h1 className="sr-only">Truckventure Overland Bandung</h1>
           <img
-            src="/brand/logo_e_outro.png"
+            {...optimized("/brand/logo_e_outro.png", [256, 384])}
+            sizes="160px"
             alt="TRUCKVENTURE Overland Bandung"
-            width={600}
-            height={562}
             className="h-32 w-auto"
           />
           <p className="mt-5 max-w-[28ch] text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">{t.links.subtitle}</p>
         </header>
 
         <div className="mt-8 flex items-end justify-center gap-1 rounded-[var(--tv-radius)] bg-[var(--tv-surface-warm)] px-4 pb-3 pt-6">
-          <img src={FLEET_IMAGES.hilux} alt="Hilux" className="w-[56%] mix-blend-multiply" />
-          <img src={FLEET_IMAGES.jimny} alt="Jimny" className="w-[42%] mix-blend-multiply" />
+          <img {...optimized(FLEET_IMAGES.hilux, [256, 384, 640])} sizes="56vw" alt="Hilux" className="w-[56%] mix-blend-multiply" />
+          <img {...optimized(FLEET_IMAGES.jimny, [256, 384, 640])} sizes="42vw" alt="Jimny" className="w-[42%] mix-blend-multiply" />
         </div>
 
         <nav className="mt-6 space-y-3">

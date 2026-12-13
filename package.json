@@ -9,9 +9,16 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "test:security": "playwright test --project=api",
-    "test:all": "vitest run && next build && playwright test"
+    "test:e2e": "playwright test --project=api --project=mobile --project=desktop --project=visual",
+    "test:security": "playwright test security load --project=api",
+    "test:all": "tsc --noEmit && vitest run && next build && npm run test:e2e",
+    "typecheck": "tsc --noEmit",
+    "test:a11y": "playwright test a11y",
+    "test:seo": "playwright test seo --project=api",
+    "test:visual": "playwright test --project=visual",
+    "test:visual:update": "playwright test --project=visual --update-snapshots",
+    "test:cross-browser": "CROSS_BROWSER=1 playwright test --project=firefox --project=safari-iphone --project=safari-desktop",
+    "test:load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.0",
@@ -20,16 +27,21 @@
     "next": "^15.3.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^22.14.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "autocannon": "^9.0.0",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
     "vitest": "^3.1.1"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }

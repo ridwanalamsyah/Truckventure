@@ -1,4 +1,5 @@
 import React from "react";
+import { optimized } from "@/lib/media";
 
 /**
  * Official Logo E mark (cropped from logo_e_outro.png, original colours, never inverted)
@@ -18,10 +19,9 @@ export function BrandMark({ compact = false, tone = "dark" }: { compact?: boolea
         }`}
       >
         <img
-          src="/brand/logo_e_mark.png"
+          {...optimized("/brand/logo_e_mark.png", [48, 96])}
+          sizes="48px"
           alt=""
-          width={448}
-          height={421}
           className={`w-auto transition-[height] duration-300 ${
             light ? "h-7 md:h-8" : compact ? "h-8" : "h-9 md:h-10"
           }`}

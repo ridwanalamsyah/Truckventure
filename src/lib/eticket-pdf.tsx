@@ -11,7 +11,7 @@ const C = {
   warm: "#F2EFE8",
   ink: "#161A18",
   muted: "#5A625D",
-  faint: "#8A908B",
+  faint: "#6B716C",
   terracotta: "#C87A4B",
   border: "#E6E1D6",
   borderStrong: "#D2CBBC",

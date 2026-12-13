@@ -7,7 +7,7 @@ import { DatePicker, localDateStr } from "./booking/DatePicker";
 import { PaymentStage } from "./booking/PaymentStage";
 import { SignaturePad, type SignaturePadHandle } from "./booking/SignaturePad";
 import { fmt, formatIDR, formatTripDate, isWeekendOrHighSeason, localizeDuration } from "@/lib/i18n";
-import { fleetImageFor } from "@/lib/media";
+import { fleetImageFor, optimized } from "@/lib/media";
 import { packageTotal, priceUnitOf, unitSuffix } from "@/lib/pricing";
 import type { Addon, Booking, Package, PaymentScheme, SiteSettings, Vehicle } from "@/lib/types";
 
@@ -500,7 +500,8 @@ export function BookingWizard({
                             <span className="relative flex aspect-[16/9] items-end justify-center overflow-hidden rounded-t-[var(--tv-radius)] bg-[var(--tv-canvas)] px-6 pb-4">
                               <img
                                 key={selected ? `${v.id}-go` : v.id}
-                                src={fleetImageFor(v.id)}
+                                {...optimized(fleetImageFor(v.id), [256, 384, 640])}
+                                sizes="(min-width: 640px) 280px, 45vw"
                                 alt=""
                                 className={`max-h-full w-full object-contain object-bottom mix-blend-multiply ${selected ? "tv-drive-in" : ""}`}
                               />

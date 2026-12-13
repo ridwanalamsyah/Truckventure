@@ -138,7 +138,7 @@ export function ElevationProfile() {
       </div>
 
       {/* Stops */}
-      <ol className="tv-rail mt-8 md:mt-12 md:grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-4">
+      <ol tabIndex={0} aria-label={t.elevation.eyebrow} className="tv-rail mt-8 md:mt-12 md:grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-4">
         {stops.map((stop, i) => {
           const on = i === active;
           return (

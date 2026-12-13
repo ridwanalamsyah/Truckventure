@@ -9,7 +9,7 @@ import { PackageCards } from "../home/PackageCards";
 import { Reveal } from "../ui/Reveal";
 import { fmt, formatIDR, localizeDuration } from "@/lib/i18n";
 import { unitSuffix } from "@/lib/pricing";
-import { fleetImageFor } from "@/lib/media";
+import { fleetImageFor, optimized } from "@/lib/media";
 import { useContact } from "../ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { Package, Review, Vehicle } from "@/lib/types";
@@ -147,7 +147,7 @@ export function StoriesSection({ reviews }: { reviews: Review[] }) {
             </Link>
           }
         />
-        <ul className="tv-rail mt-8 md:mx-0 md:mt-16 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:p-0">
+        <ul tabIndex={0} aria-label={locale === "en" ? "Guest reviews" : "Ulasan tamu"} className="tv-rail mt-8 md:mx-0 md:mt-16 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:p-0">
           {reviews.slice(0, 3).map((rev, i) => (
             <Reveal as="li" key={rev.id} delay={i * 100} className="w-[84%] md:w-auto">
               <blockquote className="flex h-full flex-col justify-between rounded-[14px] bg-[var(--tv-surface)] p-5 md:p-7">
@@ -180,9 +180,9 @@ export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[
                 <article>
                   <div className="flex aspect-[16/10] items-end justify-center rounded-[14px] bg-[var(--tv-surface-warm)] px-5 pb-5 md:aspect-[16/9] md:px-10 md:pb-6">
                     <img
-                      src={fleetImageFor(v.id)}
+                      {...optimized(fleetImageFor(v.id), [384, 640, 828])}
+                      sizes="(min-width: 768px) 45vw, 90vw"
                       alt={v.name}
-                      loading="lazy"
                       className="max-h-full w-full object-contain object-bottom mix-blend-multiply"
                     />
                   </div>
