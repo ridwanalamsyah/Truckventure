@@ -1,8 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { attachPaymentProof, readDb } from "@/lib/store";
-import { uploadProof } from "@/lib/persistence";
+import { saveLocalProof, uploadProof } from "@/lib/persistence";
 import { clientIp, phoneMatchesLast4, randomToken, rateLimit, sniffProofType, tooMany } from "@/lib/security";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -57,10 +55,7 @@ export async function POST(req: NextRequest) {
       // Serverless disk is not kept between requests: store the receipt inline with the payment
       proofUrl = `data:${kind.mime};base64,${buffer.toString("base64")}`;
     } else if (!proofUrl) {
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
-      fs.mkdirSync(uploadDir, { recursive: true });
-      fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-      proofUrl = `/uploads/${fileName}`;
+      proofUrl = saveLocalProof(fileName, buffer);
     }
 
     const updated = await attachPaymentProof({

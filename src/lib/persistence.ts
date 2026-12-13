@@ -127,6 +127,25 @@ export async function uploadProof(name: string, data: Buffer, mime: string): Pro
   return `${STORAGE_PREFIX}${name}`;
 }
 
+export const LOCAL_PREFIX = "local:";
+
+/** Without Supabase: keeps a receipt on disk beside the database file, never under public/. */
+export function saveLocalProof(name: string, data: Buffer): string {
+  const dir = path.join(path.dirname(filePath()), "proofs");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, name), data);
+  return `${LOCAL_PREFIX}${name}`;
+}
+
+/** Reads a receipt saved by saveLocalProof, or null. */
+export function readLocalProof(ref: string): Buffer | null {
+  if (!ref.startsWith(LOCAL_PREFIX)) return null;
+  const name = ref.slice(LOCAL_PREFIX.length);
+  if (!/^[\w-]+\.[a-z]+$/.test(name)) return null;
+  const p = path.join(path.dirname(filePath()), "proofs", name);
+  return fs.existsSync(p) ? fs.readFileSync(p) : null;
+}
+
 /** Short-lived link so staff can open a private receipt. */
 export async function signedProofUrl(ref: string): Promise<string | null> {
   const env = supabaseEnv();

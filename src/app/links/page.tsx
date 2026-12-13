@@ -5,11 +5,13 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { LocaleSwitch } from "@/components/SiteHeader";
-import { FLEET_IMAGES, PUBLIC_WA_NUMBER } from "@/lib/media";
+import { FLEET_IMAGES } from "@/lib/media";
+import { useContact } from "@/components/ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 
 export default function LinksPage() {
   const { locale, t } = useLocale();
+  const { wa } = useContact();
   const en = locale === "en";
 
   const links = [
@@ -29,6 +31,7 @@ export default function LinksPage() {
         </div>
 
         <header className="mt-6 flex flex-col items-center text-center">
+          <h1 className="sr-only">Truckventure Overland Bandung</h1>
           <img
             src="/brand/logo_e_outro.png"
             alt="TRUCKVENTURE Overland Bandung"
@@ -68,7 +71,7 @@ export default function LinksPage() {
           ))}
           <a
             href={buildWaLink(
-              PUBLIC_WA_NUMBER,
+              wa,
               en ? "Hi Truckventure, I'd like to ask about a 4x4 trip in Bandung." : "Halo Admin Truckventure, saya mau tanya jadwal trip 4x4 Bandung."
             )}
             target="_blank"

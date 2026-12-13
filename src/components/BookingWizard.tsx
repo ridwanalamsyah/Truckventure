@@ -679,7 +679,7 @@ export function BookingWizard({
                 <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup">
                   {(
                     [
-                      ["dp", b.schemeDp, Math.round((afterVoucher * (settings.dp_percentage || 30)) / 100)],
+                      ["dp", b.schemeDp.replace("{pct}", String(settings.dp_percentage || 30)), Math.round((afterVoucher * (settings.dp_percentage || 30)) / 100)],
                       ["full", b.schemeFull, afterVoucher],
                     ] as const
                   ).map(([value, label, amount]) => {

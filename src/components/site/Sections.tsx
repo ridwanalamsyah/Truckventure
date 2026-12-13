@@ -9,7 +9,8 @@ import { PackageCards } from "../home/PackageCards";
 import { Reveal } from "../ui/Reveal";
 import { fmt, formatIDR, localizeDuration } from "@/lib/i18n";
 import { unitSuffix } from "@/lib/pricing";
-import { PUBLIC_WA_NUMBER, fleetImageFor } from "@/lib/media";
+import { fleetImageFor } from "@/lib/media";
+import { useContact } from "../ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 import type { Package, Review, Vehicle } from "@/lib/types";
 
@@ -265,8 +266,9 @@ export function FaqSection() {
 /** Closing call to action, shared by home and the inner pages. */
 export function ClosingCta() {
   const { locale, t } = useLocale();
+  const { wa } = useContact();
   const waHref = buildWaLink(
-    PUBLIC_WA_NUMBER,
+    wa,
     locale === "en" ? "Hi Truckventure, I'd like to ask about a 4x4 trip." : "Halo Truckventure, saya mau tanya jadwal trip 4x4."
   );
   return (
@@ -299,8 +301,9 @@ export function ClosingCta() {
 /** End of an inner page: one plain next step instead of another big banner. */
 export function NextStep({ text, cta, href }: { text: string; cta: string; href: string }) {
   const { locale } = useLocale();
+  const { wa } = useContact();
   const waHref = buildWaLink(
-    PUBLIC_WA_NUMBER,
+    wa,
     locale === "en" ? "Hi Truckventure, I'd like to ask about a trip." : "Halo Truckventure, saya mau tanya soal trip."
   );
   return (

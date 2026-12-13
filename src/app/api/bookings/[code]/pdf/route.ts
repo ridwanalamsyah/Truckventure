@@ -12,6 +12,12 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ code: string }> }
 ) {
+  // Staff skip the limit; everyone else is limited before we say whether a code exists
+  const staff = await getCurrentAdminUser();
+  if (!staff) {
+    const limit = rateLimit(`pdf:${clientIp(req)}`, 20, 10 * 60 * 1000);
+    if (!limit.ok) return tooMany(limit.retryAfterSec);
+  }
   await expireOverdueHolds();
   const { code } = await context.params;
   const last4 = (req.nextUrl.searchParams.get("last4") || "").trim();
@@ -21,18 +27,10 @@ export async function GET(
   const db = await readDb();
   const booking = db.bookings.find((b) => b.booking_code.toUpperCase() === code.toUpperCase());
 
-  if (!booking) {
-    return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
-  }
-
-  // Guests prove ownership with the last 4 digits of their WhatsApp number; signed-in staff don't need to
-  const staff = await getCurrentAdminUser();
-  if (!staff) {
-    const limit = rateLimit(`pdf:${clientIp(req)}`, 20, 10 * 60 * 1000);
-    if (!limit.ok) return tooMany(limit.retryAfterSec);
-    if (!phoneMatchesLast4(booking.customer_phone, last4)) {
-      return NextResponse.json({ error: "Verifikasi nomor WA tidak cocok." }, { status: 403 });
-    }
+  // Guests prove ownership with the last 4 digits of their WhatsApp number; signed-in staff don't need to.
+  // Unknown code and wrong digits get the same answer, so the response says nothing about which codes exist.
+  if (!booking || (!staff && !phoneMatchesLast4(booking.customer_phone, last4))) {
+    return NextResponse.json({ error: "Booking tidak ditemukan atau nomor WA tidak cocok." }, { status: 404 });
   }
 
   const pkg = db.packages.find((p) => p.id === booking.package_id);

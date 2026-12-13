@@ -29,6 +29,9 @@ export async function GET() {
         dietary_notes: b.dietary_notes,
         emergency_contact: b.emergency_contact,
         status: b.status,
+        // Who is on board (names, health notes) for the driver; no payment figures
+        participants: b.participants ?? [],
+        group_token: b.group_token,
       }));
 
     return NextResponse.json({

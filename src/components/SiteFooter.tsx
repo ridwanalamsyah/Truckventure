@@ -4,13 +4,14 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "./LocaleProvider";
-import { PUBLIC_WA_NUMBER } from "@/lib/media";
+import { formatWa, useContact } from "./ContactProvider";
 import { buildWaLink } from "@/lib/whatsapp";
 import { HighlandScene } from "./footer/HighlandScene";
 
 export function SiteFooter() {
   const { locale, t } = useLocale();
   const pathname = usePathname();
+  const contact = useContact();
 
   if (pathname === "/links" || pathname.startsWith("/admin")) return null;
 
@@ -51,7 +52,7 @@ export function SiteFooter() {
                 <li>
                   <a
                     href={buildWaLink(
-                      PUBLIC_WA_NUMBER,
+                      contact.wa,
                       locale === "en"
                         ? "Hi Truckventure, I'd like to ask about a 4x4 trip."
                         : "Halo Truckventure, saya mau tanya jadwal trip 4x4.",
@@ -60,10 +61,18 @@ export function SiteFooter() {
                     rel="noreferrer"
                     className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]"
                   >
-                    {t.footer.waChat} · +62 812 2000 1100
+                    {t.footer.waChat} · {formatWa(contact.wa)}
                   </a>
                 </li>
-                <li className="pt-1 leading-relaxed">Dago Giri, Bandung</li>
+                <li className="pt-1 leading-relaxed">
+                  {contact.mapsUrl ? (
+                    <a href={contact.mapsUrl} target="_blank" rel="noreferrer" className="hover:text-[var(--tv-ink)]">
+                      {contact.meetingPoint}
+                    </a>
+                  ) : (
+                    contact.meetingPoint
+                  )}
+                </li>
               </ul>
             </div>
           </div>

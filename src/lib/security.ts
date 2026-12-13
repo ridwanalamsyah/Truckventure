@@ -22,9 +22,39 @@ export function resetRateLimit(key: string) {
   buckets.delete(key);
 }
 
+/**
+ * The caller's address. Vercel sets x-real-ip itself (a client cannot forge it there), so it
+ * wins over x-forwarded-for, whose first entry a client can write.
+ */
 export function clientIp(req: NextRequest): string {
+  const real = req.headers.get("x-real-ip");
+  if (real) return real.trim();
   const fwd = req.headers.get("x-forwarded-for");
-  return (fwd ? fwd.split(",")[0].trim() : req.headers.get("x-real-ip")) || "local";
+  return (fwd ? fwd.split(",")[0].trim() : "") || "local";
+}
+
+/** Rate limit + JSON body in one step for public forms. Returns a Response on failure. */
+export async function readJsonBody(req: NextRequest, maxBytes = 16 * 1024): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; res: Response }> {
+  const len = Number(req.headers.get("content-length") || 0);
+  if (len > maxBytes) {
+    return { ok: false, res: Response.json({ error: "Data terlalu besar." }, { status: 413 }) };
+  }
+  try {
+    const body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("bad");
+    return { ok: true, body: body as Record<string, unknown> };
+  } catch {
+    return { ok: false, res: Response.json({ error: "Format data tidak valid." }, { status: 400 }) };
+  }
+}
+
+/** Short random code from an alphabet without look-alike characters (no 0/O, 1/I/L). */
+export function randomCode(length: number): string {
+  const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  const bytes = crypto.randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) out += alphabet[bytes[i] % alphabet.length];
+  return out;
 }
 
 export function tooMany(retryAfterSec: number) {

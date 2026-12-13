@@ -661,7 +661,8 @@ img[src$="hilux_official.png"] {
 /* ── Photo hero ────────────────────────────────────────── */
 /* The hero slides up under the (transparent) sticky header */
 .tv-hero {
-  margin-top: calc(var(--tv-header-h) * -1);
+  /* header height + its 1px bottom border, so no cream line shows above the photo */
+  margin-top: calc((var(--tv-header-h) + 1px) * -1);
   height: 100svh;
   min-height: 600px;
   max-height: 960px;

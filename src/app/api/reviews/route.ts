@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { mutateDb, readDb } from "@/lib/store";
+import { clientIp, rateLimit, readJsonBody, tooMany } from "@/lib/security";
 
 const ReviewSchema = z.object({
   booking_code: z.string().max(40).optional(),
@@ -21,7 +22,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const limit = rateLimit(`review:${clientIp(req)}`, 5, 60 * 60 * 1000);
+  if (!limit.ok) return tooMany(limit.retryAfterSec);
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.res;
+  const body = read.body;
   const parsed = ReviewSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Mohon isi nama, rating, dan cerita perjalanan minimal 10 karakter." }, { status: 400 });

@@ -142,7 +142,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                   <dl className="grid grid-cols-2 gap-4 text-[14px] md:grid-cols-4">
                     <Info label="Total" value={formatIDR(b.total_amount)} />
                     <Info label="Terverifikasi" value={formatIDR(b.paid_amount)} />
-                    <Info label="Skema" value={b.payment_scheme === "dp" ? "DP 30%" : "Lunas"} />
+                    <Info label="Skema" value={b.payment_scheme === "dp" ? `DP ${data.settings?.dp_percentage ?? 30}%` : "Lunas"} />
                     <Info label="WhatsApp" value={b.customer_phone} />
                     {b.promo_code && <Info label="Promo" value={b.promo_code} />}
                     {b.referral_code && <Info label="Referral" value={b.referral_code} />}
@@ -285,7 +285,7 @@ function Info({ label, value }: { label: string; value: string }) {
 export function ProofModal({ url: stored, onClose }: { url: string; onClose: () => void }) {
   const isPdf = stored.startsWith("data:application/pdf") || stored.toLowerCase().endsWith(".pdf");
   // Receipts in private storage open through a short-lived signed link
-  const url = stored.startsWith("storage:") ? `/api/admin/proof?ref=${encodeURIComponent(stored)}` : stored;
+  const url = stored.startsWith("storage:") || stored.startsWith("local:") ? `/api/admin/proof?ref=${encodeURIComponent(stored)}` : stored;
   return (
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(22,26,24,0.55)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6"

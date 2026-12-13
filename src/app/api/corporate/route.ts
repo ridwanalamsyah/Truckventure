@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendCorporateInquiry } from "@/lib/store";
+import { clientIp, rateLimit, readJsonBody, tooMany } from "@/lib/security";
 
 const CorporateSchema = z.object({
   company_name: z.string().min(2).max(160),
@@ -13,7 +14,11 @@ const CorporateSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const limit = rateLimit(`corp:${clientIp(req)}`, 5, 60 * 60 * 1000);
+  if (!limit.ok) return tooMany(limit.retryAfterSec);
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.res;
+  const body = read.body;
   const parsed = CorporateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Mohon lengkapi data perusahaan dan kontak PIC." }, { status: 400 });

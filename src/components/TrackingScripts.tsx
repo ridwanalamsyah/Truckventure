@@ -4,7 +4,11 @@ import { readDb } from "@/lib/store";
 
 export async function TrackingScripts() {
   const { site_settings } = await readDb();
-  const { meta_pixel_id, tiktok_pixel_id, ga4_id } = site_settings;
+  // IDs go into inline scripts: anything but letters, digits and dashes is dropped
+  const safe = (v?: string) => (v && /^[A-Za-z0-9-]{1,40}$/.test(v) ? v : "");
+  const meta_pixel_id = safe(site_settings.meta_pixel_id);
+  const tiktok_pixel_id = safe(site_settings.tiktok_pixel_id);
+  const ga4_id = safe(site_settings.ga4_id);
 
   return (
     <>

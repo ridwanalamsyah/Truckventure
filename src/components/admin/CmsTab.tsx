@@ -106,8 +106,8 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
           </ul>
         </Block>
 
-        {settings && (
-          <Block title="Rekening, WhatsApp & tracking">
+        {settings && data.user.role === "owner" && (
+          <Block title="Rekening, kontak & tracking">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -127,6 +127,19 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
               <Field label="No. WA admin" className="col-span-2">
                 <input value={settings.wa_admin_number} onChange={setS("wa_admin_number")} className={`${inputCls} tv-num`} />
               </Field>
+              <Field label="Titik kumpul" className="col-span-2">
+                <input value={settings.meeting_point_name} onChange={setS("meeting_point_name")} className={inputCls} />
+              </Field>
+              <Field label="Link Google Maps titik kumpul" className="col-span-2">
+                <input value={settings.meeting_point_maps_url} onChange={setS("meeting_point_maps_url")} placeholder="https://maps.app.goo.gl/…" className={inputCls} />
+              </Field>
+              <Field label="Catatan pembayaran (tampil di halaman bayar)" className="col-span-2">
+                <input value={settings.qris_note} onChange={setS("qris_note")} className={inputCls} />
+              </Field>
+              <Field label="DP (%)">
+                <input type="number" min={10} max={100} value={settings.dp_percentage} onChange={setS("dp_percentage")} className={`${inputCls} tv-num`} />
+              </Field>
+              <span />
               <Field label="Meta Pixel">
                 <input value={settings.meta_pixel_id} onChange={setS("meta_pixel_id")} className={`${inputCls} tv-num`} />
               </Field>

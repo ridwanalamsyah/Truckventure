@@ -9,7 +9,6 @@
  * Export hero loop as H.264 MP4, 1280px wide, 6–10 s, muted, < 3 MB, plus a JPG poster.
  */
 
-export const PUBLIC_WA_NUMBER = "6281220001100";
 
 export interface HeroMedia {
   video: string; // e.g. "/media/hero-loop.mp4"

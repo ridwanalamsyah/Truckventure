@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { backend } from "./persistence";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
-import { phoneMatchesLast4, randomToken } from "./security";
+import { phoneMatchesLast4, randomCode, randomToken } from "./security";
 import { addDaysStr, packageDays } from "./dates";
 
 export { addDaysStr, packageDays };
@@ -72,6 +72,14 @@ function ensureSecrets(state: DatabaseState): boolean {
       ];
       changed = true;
     }
+  }
+  // One-off fix: the seeded driver account was created with CS rights instead of crew rights
+  const done = (state.secrets.migrations ??= []);
+  if (!done.includes("crew-role")) {
+    const crew = state.users_profiles?.find((u) => u.id === "usr-crew-01" && u.email === "crew@truckventure.id");
+    if (crew && crew.role === "admin_cs") crew.role = "crew";
+    done.push("crew-role");
+    changed = true;
   }
   const tok = state.site_settings?.calendar_feed_token;
   if (state.site_settings && (!tok || tok === LEGACY_CALENDAR_TOKEN)) {
@@ -245,7 +253,7 @@ export function evaluatePromo(
   }
   const discount =
     promo.discount_type === "percent"
-      ? Math.round((subtotal * promo.value) / 100)
+      ? Math.round((subtotal * Math.min(100, Math.max(0, promo.value))) / 100)
       : Math.min(subtotal, promo.value);
 
   return { valid: true, discount, promo };
@@ -464,10 +472,9 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
         ? Math.round((totalAmount * dpPct) / 100)
         : totalAmount;
 
-    // 4. Generate booking code TV-YYYY-NNN
-    const year = now.getFullYear();
-    const seq = String(state.bookings.length + 41).padStart(3, "0");
-    const bookingCode = `TV-${year}-${seq}`;
+    // 4. Booking code: random, so codes cannot be guessed in sequence (TV-7K3Q9P)
+    let bookingCode = `TV-${randomCode(6)}`;
+    while (state.bookings.some((b) => b.booking_code === bookingCode)) bookingCode = `TV-${randomCode(6)}`;
     const bookingId = `bkg-${crypto.randomUUID().slice(0, 8)}`;
 
     const booking: Booking = {

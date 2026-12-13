@@ -4,6 +4,8 @@ import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { readDb } from "@/lib/store";
+import { ContactProvider } from "@/components/ContactProvider";
 import { TrackingScripts } from "@/components/TrackingScripts";
 import { LOCALE_COOKIE } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -37,6 +39,8 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const rawLocale = cookieStore.get(LOCALE_COOKIE)?.value;
   const initialLocale: Locale = rawLocale === "en" ? "en" : "id";
+  const { site_settings: s } = await readDb();
+  const contact = { wa: s.wa_admin_number, meetingPoint: s.meeting_point_name, mapsUrl: s.meeting_point_maps_url };
 
   return (
     <html
@@ -50,9 +54,11 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[var(--tv-canvas)] text-[var(--tv-ink)] antialiased selection:bg-[var(--tv-ink)] selection:text-[var(--tv-canvas)]">
         <TrackingScripts />
         <LocaleProvider initialLocale={initialLocale}>
-          <SiteHeader />
-          <main>{children}</main>
-          <SiteFooter />
+          <ContactProvider value={contact}>
+            <SiteHeader />
+            <main>{children}</main>
+            <SiteFooter />
+          </ContactProvider>
         </LocaleProvider>
       </body>
     </html>

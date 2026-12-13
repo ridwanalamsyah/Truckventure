@@ -5,3 +5,8 @@ out/
 .data/
 coverage/
 *.log
+
+# Playwright
+/test-results/
+/playwright-report/
+/public/uploads/

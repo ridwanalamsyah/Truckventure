@@ -134,7 +134,7 @@ export const DICT = {
         },
         {
           q: "Bagaimana cara pembayaran & kepastian jadwal?",
-          a: "Setelah memilih tanggal & unit, slot Anda otomatis terkunci (hold) selama 2 jam. Transfer DP 30% atau Lunas via Bank/QRIS lalu unggah bukti transfer — admin verifikasi dan E-Ticket PDF langsung aktif.",
+          a: "Setelah pilih tanggal dan mobil, jadwal ditahan 2 jam. Transfer DP atau lunas ke rekening yang tertera, lalu unggah buktinya. Setelah admin cek, e-ticket langsung aktif.",
         },
         {
           q: "Kalau hujan atau ingin reschedule bagaimana?",
@@ -232,7 +232,7 @@ export const DICT = {
       voucherOk: "Voucher aktif · potongan {x}",
       voucherBad: "Kode voucher tidak valid.",
       paymentScheme: "Pembayaran",
-      schemeDp: "DP 30%, sisanya H-2",
+      schemeDp: "DP {pct}%, sisanya H-2",
       schemeFull: "Bayar lunas",
       summaryTitle: "Ringkasan",
       subtotal: "Subtotal",
@@ -462,7 +462,7 @@ export const DICT = {
         },
         {
           q: "How do payment and date locking work?",
-          a: "Once you pick a date and vehicle, your slot is automatically held for 2 hours. Transfer 30% DP or Full via Bank/QRIS and upload your receipt — once verified, your PDF E-Ticket is live.",
+          a: "Once you pick a date and vehicle, we hold it for 2 hours. Transfer the deposit or the full amount to the account shown, then upload the receipt. Once we check it, your e-ticket is live.",
         },
         {
           q: "What if it rains or we need to reschedule?",
@@ -560,7 +560,7 @@ export const DICT = {
       voucherOk: "Voucher active · {x} off",
       voucherBad: "This voucher code is not valid.",
       paymentScheme: "Payment",
-      schemeDp: "30% deposit, rest 2 days before",
+      schemeDp: "{pct}% deposit, rest 2 days before",
       schemeFull: "Pay in full",
       summaryTitle: "Summary",
       subtotal: "Subtotal",

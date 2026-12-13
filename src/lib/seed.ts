@@ -54,7 +54,7 @@ export function createInitialSeed(): DatabaseState {
       },
       {
         id: "usr-crew-01",
-        role: "admin_cs",
+        role: "crew",
         full_name: "Kang Asep",
         phone: "081220001102",
         email: "crew@truckventure.id",
@@ -423,7 +423,7 @@ export function createInitialSeed(): DatabaseState {
       bank_name: "BCA",
       bank_account_number: "777-082-1425",
       bank_account_holder: "TRUCKVENTURE OVERLAND BANDUNG",
-      qris_note: "Scan QRIS resmi Truckventure atau transfer ke rekening BCA di atas.",
+      qris_note: "Transfer ke rekening di atas, lalu unggah buktinya di halaman ini.",
       wa_admin_number: "6281220001100",
       meeting_point_name: "Basecamp Truckventure · Dago Giri, Bandung",
       meeting_point_maps_url: "https://maps.google.com/?q=-6.8542,107.6264",
