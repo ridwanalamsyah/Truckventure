@@ -4,14 +4,14 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { FLEET_IMAGES, optimized } from "@/lib/media";
 
 /**
- * Footer landscape: halftone ridges of the Bandung highlands. When it scrolls into view the
- * Hilux and Jimny roll in from the left as a convoy and park; the ridges drift with them.
+ * Footer landscape: halftone ridges of the Bandung highlands sitting directly behind
+ * the footer text, with the Hilux & Jimny convoy rolling in along a rugged offroad dirt trail.
  */
 
 type CarId = "hilux" | "jimny";
 
 const VB_W = 1440;
-const VB_H = 360;
+const VB_H = 420;
 
 // ---------- deterministic ridge geometry ----------
 function ridge(base: number, amp: number, seed: number, extra?: (x: number) => number): string {
@@ -37,23 +37,55 @@ const smooth = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// A broad, flat-topped volcano on the far ridge — a nod to the skyline north of Bandung.
-const volcano = (x: number) => 78 * smooth(180, 430, x) * (1 - smooth(640, 900, x));
+// Broad flat-topped volcano (Tangkuban Parahu silhouette north of Bandung)
+const volcano = (x: number) => 86 * smooth(180, 430, x) * (1 - smooth(640, 900, x));
 
-const FAR = ridge(206, 26, 1.3, volcano);
-const MID = ridge(258, 30, 4.1);
-const NEAR = ridge(306, 20, 2.2);
+const FAR = ridge(215, 28, 1.3, volcano);
+const MID = ridge(278, 32, 4.1);
+const NEAR = ridge(340, 18, 2.2);
 
 // Pines along the near ridge
 const PINES = (() => {
   const out: { x: number; y: number; h: number }[] = [];
   let s = 7;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  for (let x = -120; x < VB_W + 120; x += 14 + rnd() * 26) {
+  for (let x = -120; x < VB_W + 120; x += 16 + rnd() * 28) {
     const t = x / VB_W;
     const y =
-      306 - 20 * (0.55 * Math.sin(t * 6.1 + 2.2) + 0.3 * Math.sin(t * 13.7 + 2.2 * 2.3) + 0.15 * Math.sin(t * 29.3 + 2.2 * 0.7));
+      340 -
+      18 *
+        (0.55 * Math.sin(t * 6.1 + 2.2) +
+          0.3 * Math.sin(t * 13.7 + 2.2 * 2.3) +
+          0.15 * Math.sin(t * 29.3 + 2.2 * 0.7));
     if (rnd() > 0.35) out.push({ x, y: y + 2, h: 16 + rnd() * 22 });
+  }
+  return out;
+})();
+
+// Deterministic pebbles & grass tufts for the offroad dirt trail
+const TRAIL_ROCKS = (() => {
+  const out: { x: number; y: number; rx: number; ry: number; fill: string }[] = [];
+  const palette = ["#8C7355", "#6E573E", "#4A3928", "#9E876A", "#3B2D1F"];
+  let s = 23;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 68; i++) {
+    out.push({
+      x: Math.round(rnd() * VB_W),
+      y: Math.round(14 + rnd() * 34),
+      rx: Number((2.2 + rnd() * 5.2).toFixed(1)),
+      ry: Number((1.2 + rnd() * 2.6).toFixed(1)),
+      fill: palette[Math.floor(rnd() * palette.length)],
+    });
+  }
+  return out;
+})();
+
+const TRAIL_TUFTS = (() => {
+  const out: { x: number; h: number }[] = [];
+  let s = 41;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  for (let x = 18; x < VB_W - 18; x += 48 + rnd() * 95) {
+    out.push({ x: Math.round(x), h: Math.round(5 + rnd() * 6) });
   }
   return out;
 })();
@@ -65,8 +97,8 @@ function pine(x: number, y: number, h: number) {
 
 // ---------- copy ----------
 const COPY = {
-  id: { sceneLabel: "Ilustrasi dataran tinggi Bandung dengan Hilux dan Jimny Truckventure" },
-  en: { sceneLabel: "Illustration of the Bandung highlands with the Truckventure Hilux and Jimny" },
+  id: { sceneLabel: "Ilustrasi dataran tinggi Bandung dengan Hilux dan Jimny Truckventure di jalur offroad" },
+  en: { sceneLabel: "Illustration of the Bandung highlands with the Truckventure Hilux and Jimny on an offroad trail" },
 } as const;
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -82,7 +114,7 @@ export function HighlandScene({
   const stageRef = useRef<HTMLDivElement>(null);
   const carRefs = useRef<Record<CarId, HTMLDivElement | null>>({ hilux: null, jimny: null });
   const layerRefs = useRef<(SVGGElement | null)[]>([]);
-  const lead = useRef(0); // x of the lead car, drives the parallax
+  const lead = useRef(0);
   const pointer = useRef(0);
   const started = useRef(false);
   const done = useRef(false);
@@ -90,14 +122,13 @@ export function HighlandScene({
   const reduced = () =>
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Parked convoy: Hilux in front, Jimny right behind it.
   const layout = useCallback(() => {
     const W = stageRef.current?.clientWidth ?? 1200;
-    const wh = carRefs.current.hilux?.offsetWidth ?? 250;
-    const wj = carRefs.current.jimny?.offsetWidth ?? 180;
+    const wh = carRefs.current.hilux?.offsetWidth ?? 240;
+    const wj = carRefs.current.jimny?.offsetWidth ?? 172;
     const gap = Math.max(14, W * 0.02);
     const total = wj + gap + wh;
-    const start = W < 640 ? (W - total) / 2 : W * 0.68 - total;
+    const start = W < 640 ? (W - total) / 2 : W * 0.72 - total;
     return { W, wh, wj, jimny: start, hilux: start + wj + gap };
   }, []);
 
@@ -112,7 +143,7 @@ export function HighlandScene({
   const paintRidges = useCallback(() => {
     const W = stageRef.current?.clientWidth ?? 1200;
     const p = lead.current / Math.max(1, W);
-    const depth = [6, 16, 30];
+    const depth = [6, 16, 28];
     layerRefs.current.forEach((g, i) => {
       if (!g) return;
       const dx = -p * depth[i] + pointer.current * depth[i] * 0.6;
@@ -141,7 +172,6 @@ export function HighlandScene({
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / ms);
       const e = easeOut(k);
-      // Jimny trails slightly, so the pair reads as a convoy
       const kj = easeOut(Math.min(1, Math.max(0, (now - t0 - 160) / (ms - 160))));
       const xh = from.hilux + (L.hilux - from.hilux) * e;
       const xj = from.jimny + (L.jimny - from.jimny) * kj;
@@ -165,7 +195,7 @@ export function HighlandScene({
           driveIn();
         }
       },
-      { threshold: 0.35 }
+      { threshold: 0.2 }
     );
     io.observe(stage);
     const onResize = () => done.current && parkAll();
@@ -184,55 +214,105 @@ export function HighlandScene({
   };
 
   return (
-    <div className="tv-highland" onPointerMove={onPointerMove}>
-      {/* Footer content sits in the sky, ridges drawn behind it */}
-      <div className="tv-footer-sky relative">
+    <div className="tv-highland relative overflow-hidden" onPointerMove={onPointerMove}>
+      {/* Mountain ridges & pines sit directly BEHIND the footer text */}
+      <svg
+        className="tv-scene-ridges pointer-events-none absolute inset-x-0 bottom-[var(--road-h)] z-0 w-full opacity-55"
+        viewBox={`0 0 ${VB_W} ${VB_H}`}
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden
+      >
+        <defs>
+          <pattern id="tv-dot-far" width="5" height="5" patternUnits="userSpaceOnUse">
+            <circle cx="2.5" cy="2.5" r="1.15" fill="#D2C8B6" />
+          </pattern>
+          <pattern id="tv-dot-mid" width="4.6" height="4.6" patternUnits="userSpaceOnUse">
+            <rect width="4.6" height="4.6" fill="#EBE6DC" />
+            <circle cx="2.3" cy="2.3" r="1.2" fill="#AEBAA8" />
+          </pattern>
+          <pattern id="tv-dot-near" width="4" height="4" patternUnits="userSpaceOnUse">
+            <rect width="4" height="4" fill="#5D6B60" />
+            <circle cx="2" cy="2" r="1.0" fill="#465249" />
+          </pattern>
+        </defs>
+
+        <circle cx="1310" cy="118" r="22" fill="#C87A4B" opacity="0.72" className="max-md:hidden" />
+
+        <g ref={(el) => { layerRefs.current[0] = el; }}>
+          <path d={FAR} fill="url(#tv-dot-far)" />
+        </g>
+        <g ref={(el) => { layerRefs.current[1] = el; }}>
+          <path d={MID} fill="url(#tv-dot-mid)" />
+        </g>
+        <g ref={(el) => { layerRefs.current[2] = el; }}>
+          <path d={NEAR} fill="url(#tv-dot-near)" />
+          {PINES.map((p, i) => (
+            <path key={i} d={pine(p.x, p.y, p.h)} fill="#253029" />
+          ))}
+        </g>
+      </svg>
+
+      {/* Footer text sits cleanly above the mountain backdrop */}
+      <div className="tv-footer-sky relative z-10">{renderContent()}</div>
+
+      {/* Compact vehicle & rugged offroad dirt trail strip right under the text */}
+      <div
+        ref={stageRef}
+        className="tv-scene relative z-20 overflow-hidden"
+        role="img"
+        aria-label={c.sceneLabel}
+      >
+        {/* Rugged Offroad Dirt & Gravel Trail (replaces pale white/beige road) */}
         <svg
-          className="tv-scene-ridges pointer-events-none absolute inset-x-0 bottom-0 w-full"
-          viewBox={`0 0 ${VB_W} ${VB_H}`}
-          preserveAspectRatio="xMidYMax slice"
+          className="tv-scene-road pointer-events-none absolute inset-x-0 bottom-0 w-full"
+          viewBox={`0 0 ${VB_W} 56`}
+          preserveAspectRatio="none"
           aria-hidden
         >
           <defs>
-            <pattern id="tv-dot-far" width="5" height="5" patternUnits="userSpaceOnUse">
-              <circle cx="2.5" cy="2.5" r="1.15" fill="#CFC6B4" />
-            </pattern>
-            <pattern id="tv-dot-mid" width="4.6" height="4.6" patternUnits="userSpaceOnUse">
-              <rect width="4.6" height="4.6" fill="#E9E4D9" />
-              <circle cx="2.3" cy="2.3" r="1.25" fill="#A3AAA2" />
-            </pattern>
-            <pattern id="tv-dot-near" width="4" height="4" patternUnits="userSpaceOnUse">
-              <rect width="4" height="4" fill="#4E5B52" />
-              <circle cx="2" cy="2" r="1.05" fill="#3A443D" />
-            </pattern>
+            <linearGradient id="tv-dirt-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8A6B4A" />
+              <stop offset="32%" stopColor="#6B4F35" />
+              <stop offset="100%" stopColor="#453221" />
+            </linearGradient>
           </defs>
-
-          <circle cx="1352" cy="196" r="15" fill="#C87A4B" className="max-md:hidden" />
-
-          <g ref={(el) => { layerRefs.current[0] = el; }}>
-            <path d={FAR} fill="url(#tv-dot-far)" />
-          </g>
-          <g ref={(el) => { layerRefs.current[1] = el; }}>
-            <path d={MID} fill="url(#tv-dot-mid)" />
-          </g>
-          <g ref={(el) => { layerRefs.current[2] = el; }}>
-            <path d={NEAR} fill="url(#tv-dot-near)" />
-            {PINES.map((p, i) => (
-              <path key={i} d={pine(p.x, p.y, p.h)} fill="#161A18" />
-            ))}
-            <rect x={-200} y={VB_H - 2} width={VB_W + 400} height={6} fill="#161A18" />
-          </g>
+          {/* Grassy dirt shoulder along top edge */}
+          <path
+            d="M0,11 Q120,5 240,10 T480,8 T720,12 T960,7 T1200,11 T1440,9 L1440,56 L0,56 Z"
+            fill="#566353"
+          />
+          {TRAIL_TUFTS.map((t, i) => (
+            <path
+              key={i}
+              d={`M${t.x},10 L${t.x - 3},${10 - t.h} L${t.x + 1},9 L${t.x + 4},${11 - t.h * 0.8} L${t.x + 6},10 Z`}
+              fill="#465445"
+            />
+          ))}
+          {/* Main bumpy muddy offroad dirt track */}
+          <path
+            d="M0,15 Q160,11 320,16 T640,14 T960,17 T1280,13 T1440,15 L1440,56 L0,56 Z"
+            fill="url(#tv-dirt-grad)"
+          />
+          {/* Deep tire ruts */}
+          <path
+            d="M0,28 Q240,25 480,29 T960,27 T1440,29"
+            fill="none"
+            stroke="#3C2B1C"
+            strokeWidth="3.5"
+            opacity="0.55"
+          />
+          <path
+            d="M0,39 Q240,37 480,41 T960,38 T1440,40"
+            fill="none"
+            stroke="#2E2015"
+            strokeWidth="4"
+            opacity="0.5"
+          />
+          {/* Scattered gravel & trail rocks */}
+          {TRAIL_ROCKS.map((r, i) => (
+            <ellipse key={i} cx={r.x} cy={r.y} rx={r.rx} ry={r.ry} fill={r.fill} opacity="0.85" />
+          ))}
         </svg>
-        <div className="relative">{renderContent()}</div>
-      </div>
-
-      {/* Lane right under the text */}
-      <div ref={stageRef} className="tv-scene relative overflow-hidden" role="img" aria-label={c.sceneLabel}>
-        {/* Plain meadow lane (kept flat so the official PNGs blend cleanly) + dirt road */}
-        <div className="absolute inset-x-0 bottom-[var(--road-h)] top-0 bg-[#EFEBE2]" />
-        <div className="tv-scene-road absolute inset-x-0 bottom-0 bg-[#E3DDCF]">
-          <div className="absolute inset-x-0 top-[38%] h-px bg-[repeating-linear-gradient(90deg,#C9B08C_0_18px,transparent_18px_34px)] opacity-70" />
-        </div>
 
         {(["hilux", "jimny"] as CarId[]).map((id) => (
           <div
@@ -249,7 +329,7 @@ export function HighlandScene({
             </span>
             <img
               {...optimized(FLEET_IMAGES[id], [256, 384, 640])}
-              sizes="250px"
+              sizes="240px"
               loading="lazy"
               alt=""
               draggable={false}

@@ -504,25 +504,25 @@ img[src$="hilux_official.png"] {
   clip-path: inset(1.6% 0 0 0);
 }
 .tv-highland {
-  --ridge-h: 150px;
-  --lane-h: 92px;
-  --road-h: 30px;
-  --sky-pad: 64px;
+  --ridge-h: 260px;
+  --lane-h: 72px;
+  --road-h: 34px;
+  --sky-pad: 16px;
 }
 @media (min-width: 768px) {
   .tv-highland {
-    --ridge-h: 230px;
-    --lane-h: 108px;
-    --road-h: 36px;
-    --sky-pad: 92px;
+    --ridge-h: 340px;
+    --lane-h: 88px;
+    --road-h: 42px;
+    --sky-pad: 20px;
   }
 }
 @media (min-width: 1280px) {
   .tv-highland {
-    --ridge-h: 270px;
-    --lane-h: 120px;
-    --road-h: 40px;
-    --sky-pad: 104px;
+    --ridge-h: 380px;
+    --lane-h: 98px;
+    --road-h: 46px;
+    --sky-pad: 24px;
   }
 }
 .tv-footer-sky {
@@ -538,8 +538,8 @@ img[src$="hilux_official.png"] {
   height: var(--road-h);
 }
 .tv-car {
-  --car-w: clamp(150px, 18vw, 250px);
-  bottom: calc(var(--road-h) - 10px);
+  --car-w: clamp(148px, 17vw, 240px);
+  bottom: calc(var(--road-h) - 14px);
   width: var(--car-w);
   will-change: transform;
 }
@@ -553,12 +553,12 @@ img[src$="hilux_official.png"] {
   animation: tv-brake 700ms cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 .tv-car[data-driving="true"] .tv-car-body {
-  animation: tv-bob 260ms ease-in-out infinite alternate;
+  animation: tv-bob 240ms ease-in-out infinite alternate;
 }
 .tv-car-dust {
   position: absolute;
   left: 3%;
-  bottom: 6%;
+  bottom: 8%;
 }
 .tv-car-dust i {
   position: absolute;
@@ -567,7 +567,7 @@ img[src$="hilux_official.png"] {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #d8cdb8;
+  background: #a4825c;
   opacity: 0;
 }
 .tv-car[data-driving="true"] .tv-car-dust i {
