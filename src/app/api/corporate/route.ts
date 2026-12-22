@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendCorporateInquiry } from "@/lib/store";
 import { clientIp, rateLimit, readJsonBody, tooMany } from "@/lib/security";
+import { storageMissing, storageMissingResponse } from "@/lib/persistence";
 
 const CorporateSchema = z.object({
   company_name: z.string().min(2).max(160),
@@ -14,6 +15,7 @@ const CorporateSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  if (storageMissing()) return storageMissingResponse();
   const limit = rateLimit(`corp:${clientIp(req)}`, 5, 60 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const read = await readJsonBody(req);

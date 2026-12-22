@@ -58,7 +58,7 @@ export function FinanceTab({ data, actions }: { data: OverviewData; actions: Adm
               <select value={form.booking_id} onChange={(e) => setForm({ ...form, booking_id: e.target.value })} className={inputCls}>
                 {data.bookings.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.booking_code} — {b.customer_name} ({b.trip_date})
+                    {b.booking_code} · {b.customer_name} ({b.trip_date})
                   </option>
                 ))}
               </select>

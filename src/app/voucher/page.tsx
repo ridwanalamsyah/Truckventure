@@ -109,7 +109,7 @@ export default function VoucherPage() {
           <div className="lg:col-span-6">
             <p className="inline-flex items-center gap-2 text-[15px] text-[var(--tv-success)]">
               <Check className="h-4 w-4" />
-              {en ? "Voucher reserved — awaiting transfer" : "Voucher tercatat — menunggu transfer"}
+              {en ? "Voucher reserved, awaiting transfer" : "Voucher tercatat, menunggu transfer"}
             </p>
             <h2 className="tv-h2 mt-4 text-[var(--tv-ink)]">
               <span className="tv-num">{created.voucher.code}</span>
@@ -209,7 +209,7 @@ export default function VoucherPage() {
                   className="tv-input"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder={en ? "Happy birthday — enjoy your coffee at 1,425 MASL." : "Selamat ulang tahun — nikmati kopi pagi di 1.425 MDPL."}
+                  placeholder={en ? "Happy birthday! See you at camp." : "Selamat ulang tahun! Sampai ketemu di camp."}
                 />
               </label>
             </fieldset>
@@ -232,7 +232,7 @@ export default function VoucherPage() {
                     id="check-code"
                     value={checkCode}
                     onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
-                    placeholder="GIFT-XXXX"
+                    placeholder="GIFT-XXXX-XXXX"
                     className="tv-input tv-num uppercase"
                   />
                   <button type="submit" className="tv-btn tv-btn-secondary mt-2 shrink-0 rounded-[var(--tv-radius-sm)]">

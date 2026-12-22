@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const SITE_NAME = "Truckventure Overland Bandung";
-export const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: "Truckventure — private 4x4 overland, Bandung" };
+export const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: "Truckventure, private 4x4 overland, Bandung" };
 
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");

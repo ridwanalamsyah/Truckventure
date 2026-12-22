@@ -59,7 +59,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
 
   return (
     <div>
-      <PanelHeader title="Booking & verifikasi" sub="Transfer manual — cek bukti, lalu tandai DP atau lunas." />
+      <PanelHeader title="Booking & verifikasi" sub="Transfer manual: cek bukti, lalu tandai DP atau lunas." />
       <div className="mt-5">
         <ManualBookingForm data={data} actions={actions} />
       </div>
@@ -127,7 +127,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--tv-radius-sm)] bg-[var(--tv-surface)] px-4 py-3 ring-1 ring-[rgba(200,122,75,0.35)]">
                       <p className="text-[14px] text-[var(--tv-ink)]">
                         Minta reschedule ke <strong className="font-medium">{formatTripDate(b.reschedule_requested_date, "id")}</strong>
-                        {b.reschedule_reason ? ` — ${b.reschedule_reason}` : ""}
+                        {b.reschedule_reason ? ` · ${b.reschedule_reason}` : ""}
                       </p>
                       <button
                         type="button"
@@ -135,6 +135,13 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                         className={`${smallBtn} bg-[var(--tv-ink)] text-[var(--tv-canvas)]`}
                       >
                         Setujui reschedule
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => actions.updateBooking({ booking_id: b.id, reject_reschedule: true })}
+                        className={`${smallBtn} text-[var(--tv-ink-muted)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}
+                      >
+                        Tolak
                       </button>
                     </div>
                   )}

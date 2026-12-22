@@ -42,7 +42,7 @@ navigasi keyboard.
 | Lonjakan | `e2e/load.spec.ts` | 200 request sekaligus, 0 error server |
 | Load + stress | `npm run test:load` (build lokal di port 3300) | Satu server kecil ± 130 halaman/detik; di atas ± 100 pengunjung bersamaan respon melambat tapi tidak error 5xx. Vercel menambah server otomatis |
 
-Load test menolak jalan ke situs live, supaya tidak membebani Supabase dan Vercel sungguhan.
+Load test menolak jalan ke situs live, supaya tidak membebani Supabase dan hosting sungguhan.
 
 ## 5. Keamanan
 

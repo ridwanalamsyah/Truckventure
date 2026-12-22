@@ -64,15 +64,18 @@ const SIZES: Record<string, [number, number]> = {
 };
 
 /**
- * Same file, smaller bytes: points the browser at Next's image optimizer, which serves
- * WebP/AVIF resized to the widths given (each must be one of Next's allowed sizes).
+ * Same picture, smaller bytes: WebP copies made by scripts/optimize-images.mjs. They are plain
+ * files, so they work the same on every host and need no image service.
  */
 export function optimized(src: string, widths: number[]): { src: string; srcSet: string; width?: number; height?: number } {
-  const url = (w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=80`;
+  const name = src.split("/").pop()!.replace(".png", "");
   const [width, height] = SIZES[src] ?? [];
+  // jimny_official.png is 690px wide, so it has no larger copy
+  const sizes = widths.filter((w) => !width || w <= width);
+  const url = (w: number) => `/media/opt/${name}-${w}.webp`;
   return {
-    src: url(widths[widths.length - 1]),
-    srcSet: widths.map((w) => `${url(w)} ${w}w`).join(", "),
+    src: url(sizes[sizes.length - 1]),
+    srcSet: sizes.map((w) => `${url(w)} ${w}w`).join(", "),
     width,
     height,
   };

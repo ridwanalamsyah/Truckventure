@@ -500,7 +500,7 @@ input[type="number"].tv-input::-webkit-inner-spin-button {
 
 /* ── Footer highland scene ─────────────────────────────── */
 /* The official Hilux PNG carries a stray hairline in its top 5px rows */
-img[src$="hilux_official.png"] {
+img[src*="hilux_official"] {
   clip-path: inset(1.6% 0 0 0);
 }
 .tv-highland {
@@ -528,8 +528,10 @@ img[src$="hilux_official.png"] {
 .tv-footer-sky {
   padding-bottom: var(--sky-pad);
 }
+/* Overlaps the road, whose grassy top edge is wavy, so no pale strip shows between them */
 .tv-scene-ridges {
   height: var(--ridge-h);
+  bottom: calc(var(--road-h) * 0.7);
 }
 .tv-scene {
   height: calc(var(--lane-h) + var(--road-h));
@@ -539,7 +541,8 @@ img[src$="hilux_official.png"] {
 }
 .tv-car {
   --car-w: clamp(148px, 17vw, 240px);
-  bottom: calc(var(--road-h) - 14px);
+  /* Wheels sit on the dirt, where the photo's own ground shadow blends in */
+  bottom: calc(var(--road-h) - 26px);
   width: var(--car-w);
   will-change: transform;
 }
@@ -643,7 +646,7 @@ img[src$="hilux_official.png"] {
 /* On screen at load: fades up straight from the server HTML, no waiting for JS.
    Below the fold: Reveal marks it data-wait="true" and lifts it in on scroll. */
 .tv-reveal {
-  animation: tv-rise 700ms var(--tv-ease) both;
+  animation: tv-rise 550ms var(--tv-ease) both;
   animation-delay: var(--tv-reveal-delay, 0ms);
 }
 @keyframes tv-rise {
@@ -655,8 +658,8 @@ img[src$="hilux_official.png"] {
 .tv-reveal[data-wait] {
   animation: none;
   transition:
-    opacity 700ms var(--tv-ease),
-    transform 700ms var(--tv-ease);
+    opacity 450ms var(--tv-ease),
+    transform 450ms var(--tv-ease);
   transition-delay: var(--tv-reveal-delay, 0ms);
 }
 .tv-reveal[data-wait="true"] {

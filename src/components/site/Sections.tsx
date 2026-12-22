@@ -357,7 +357,7 @@ function PackageRow({ pkg }: { pkg: Package }) {
           )}
           <div className="mt-4 flex items-center gap-5 md:justify-end">
             <Link href={`/booking?pkg=${pkg.slug}`} className="tv-btn tv-btn-primary tv-btn-sm">
-              {locale === "en" ? "Pick a date" : "Pilih tanggal"}
+              {t.hero.ctaPrimary}
             </Link>
             <button
               type="button"
@@ -365,14 +365,15 @@ function PackageRow({ pkg }: { pkg: Package }) {
               aria-expanded={open}
               className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]"
             >
-              {open ? ps.hideDetails : locale === "en" ? "What's included" : "Termasuk apa saja"}
+              {open ? ps.hideDetails : locale === "en" ? "Details" : "Lihat detail"}
               <Plus className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-45" : ""}`} />
             </button>
           </div>
         </div>
       </div>
       {open && (
-        <ul className="mt-6 grid gap-x-8 gap-y-2 md:grid-cols-2">
+        <div className="tv-fade-up mt-6 grid gap-8 md:grid-cols-2">
+        <ul className="space-y-2">
           {inclusions.map((inc, i) => (
             <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[var(--tv-ink-muted)]">
               <span className="mt-[0.7em] h-px w-3 shrink-0 bg-[var(--tv-ink-faint)]" />
@@ -380,6 +381,17 @@ function PackageRow({ pkg }: { pkg: Package }) {
             </li>
           ))}
         </ul>
+        {pkg.itinerary_json.length > 0 && (
+          <ol className="space-y-2" aria-label={ps.itinerary}>
+            {pkg.itinerary_json.map((it, i) => (
+              <li key={i} className="grid grid-cols-[7rem_1fr] gap-3 text-[14px] leading-relaxed">
+                <span className="tv-num text-[var(--tv-ink-muted)]">{localizeDuration(it.time, locale)}</span>
+                <span className="text-[var(--tv-ink)]">{locale === "en" ? it.title_en : it.title_id}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        </div>
       )}
     </li>
   );

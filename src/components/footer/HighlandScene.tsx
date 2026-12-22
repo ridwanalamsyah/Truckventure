@@ -217,7 +217,7 @@ export function HighlandScene({
     <div className="tv-highland relative overflow-hidden" onPointerMove={onPointerMove}>
       {/* Mountain ridges & pines sit directly BEHIND the footer text */}
       <svg
-        className="tv-scene-ridges pointer-events-none absolute inset-x-0 bottom-[var(--road-h)] z-0 w-full opacity-55"
+        className="tv-scene-ridges pointer-events-none absolute inset-x-0 z-0 w-full opacity-55"
         viewBox={`0 0 ${VB_W} ${VB_H}`}
         preserveAspectRatio="xMidYMax slice"
         aria-hidden
@@ -235,8 +235,6 @@ export function HighlandScene({
             <circle cx="2" cy="2" r="1.0" fill="#465249" />
           </pattern>
         </defs>
-
-        <circle cx="1310" cy="118" r="22" fill="#C87A4B" opacity="0.72" className="max-md:hidden" />
 
         <g ref={(el) => { layerRefs.current[0] = el; }}>
           <path d={FAR} fill="url(#tv-dot-far)" />

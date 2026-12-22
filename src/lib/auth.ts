@@ -9,7 +9,7 @@ export const ADMIN_COOKIE = "tv_admin_session";
 export const SESSION_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
- * ADMIN_SESSION_SECRET from the environment when set (recommended on Vercel). Otherwise the
+ * ADMIN_SESSION_SECRET from the environment when set (recommended in production). Otherwise the
  * random secret this installation generated for itself on first run and keeps in its data file.
  */
 let cachedSecret: string | null = null;

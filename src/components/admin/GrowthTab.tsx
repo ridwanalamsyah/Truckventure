@@ -292,7 +292,7 @@ function Leads({ data, actions }: { data: OverviewData; actions: AdminActions })
               </div>
               <div className="flex gap-2">
                 <a
-                  href={buildWaLink(w.customer_phone, `Halo Kak ${w.customer_name}! Kabar baik — slot armada TRUCKVENTURE untuk tanggal ${w.desired_date} baru saja terbuka. Mau langsung kami kunci?`)}
+                  href={buildWaLink(w.customer_phone, `Halo Kak ${w.customer_name}! Kabar baik, slot armada TRUCKVENTURE untuk tanggal ${w.desired_date} baru saja terbuka. Mau langsung kami kunci?`)}
                   target="_blank"
                   rel="noreferrer"
                   className={`${smallBtn} bg-[var(--tv-olive)] text-white`}

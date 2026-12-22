@@ -570,6 +570,14 @@ export async function attachPaymentProof(params: {
     if (booking.status === "expired" || booking.status === "cancelled") {
       throw new Error("Slot booking sudah kedaluwarsa atau dibatalkan.");
     }
+    // A stray upload must not push a settled booking back into the verification queue
+    if (booking.status === "paid" || booking.status === "completed") {
+      throw new Error("Booking ini sudah lunas.");
+    }
+    const waiting = state.payments.filter((p) => p.booking_id === booking.id && !p.verified_at).length;
+    if (waiting >= 5) {
+      throw new Error("Bukti transfer sudah kami terima. Hubungi admin kalau ada yang salah.");
+    }
 
     state.payments.unshift({
       id: `pay-${crypto.randomUUID().slice(0, 8)}`,

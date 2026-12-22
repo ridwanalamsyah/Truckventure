@@ -58,6 +58,11 @@ export async function PATCH(req: NextRequest) {
           }
         }
 
+        if (body.reject_reschedule) {
+          booking.reschedule_requested_date = null;
+          booking.reschedule_reason = null;
+        }
+
         if (body.crew_id !== undefined) {
           booking.crew_id = body.crew_id || null;
         }

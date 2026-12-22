@@ -128,8 +128,8 @@ function ReviewFormContent() {
                 onChange={(e) => setQuote(e.target.value)}
                 placeholder={
                   en
-                    ? "What stayed with you — the vehicle, the crew, the route, the camp?"
-                    : "Bagian mana yang paling berkesan — armada, kru, jalur, atau suasana camp?"
+                    ? "Which part did you like most?"
+                    : "Bagian mana yang paling Anda suka?"
                 }
               />
             </label>
@@ -139,7 +139,7 @@ function ReviewFormContent() {
                 className="tv-input tv-num uppercase sm:max-w-[16rem]"
                 value={bookingCode}
                 onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
-                placeholder="TV-2026-041"
+                placeholder="TV-7K3Q9P"
               />
             </label>
           </div>

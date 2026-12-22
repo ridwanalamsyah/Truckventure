@@ -5,8 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Check, Download, FolderOpen, Plus } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { ProofUpload } from "@/components/booking/ProofUpload";
+import { CopyButton } from "@/components/booking/CopyButton";
 import { GroupShare } from "@/components/booking/GroupShare";
 import { DatePicker, localDateStr } from "@/components/booking/DatePicker";
+import { addDaysStr, todayWib } from "@/lib/dates";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { statusTone } from "@/lib/status";
 import { fleetImageFor, optimized } from "@/lib/media";
@@ -36,6 +38,7 @@ function CekBookingContent() {
   const [reschedDate, setReschedDate] = useState("");
   const [reschedReason, setReschedReason] = useState("");
   const [reschedSent, setReschedSent] = useState(false);
+  const [reschedError, setReschedError] = useState("");
 
   async function runLookup(targetCode: string, targetLast4: string) {
     setLoading(true);
@@ -68,24 +71,38 @@ function CekBookingContent() {
   async function handleReschedule(e: React.FormEvent) {
     e.preventDefault();
     if (!data || !reschedDate) return;
-    const res = await fetch("/api/bookings/lookup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        booking_code: data.booking.booking_code,
-        last4,
-        requested_date: reschedDate,
-        reason: reschedReason,
-      }),
-    });
-    if (res.ok) {
+    setReschedError("");
+    try {
+      const res = await fetch("/api/bookings/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          booking_code: data.booking.booking_code,
+          last4,
+          requested_date: reschedDate,
+          reason: reschedReason,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) return setReschedError(json?.error || c.networkError);
       setReschedSent(true);
       await runLookup(data.booking.booking_code, last4);
+    } catch {
+      setReschedError(c.networkError);
     }
   }
 
   const bk = data?.booking;
   const remaining = bk ? Math.max(0, bk.total_amount - bk.paid_amount) : 0;
+  // What to transfer now: the deposit (or full amount) on a new booking, the balance after the deposit
+  const dueNow = !bk || !data
+    ? 0
+    : bk.status === "pending_payment" && bk.payment_scheme === "dp"
+      ? Math.round((bk.total_amount * (data.settings.dp_percentage || 30)) / 100)
+      : remaining;
+  const paying = bk?.status === "pending_payment" || (bk?.status === "dp_confirmed" && remaining > 0);
+  const active = !!bk && !["cancelled", "expired", "completed"].includes(bk.status);
+  const canReschedule = active && bk.trip_date >= addDaysStr(todayWib(), 3);
 
   return (
     <div className="tv-container-narrow tv-page">
@@ -105,7 +122,7 @@ function CekBookingContent() {
             required
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="TV-2026-041"
+            placeholder="TV-7K3Q9P"
             autoCapitalize="characters"
             className="tv-input tv-num uppercase"
           />
@@ -234,18 +251,33 @@ function CekBookingContent() {
             </div>
           )}
 
-          {/* ── Pending payment: upload again ─────────────── */}
-          {bk.status === "pending_payment" && (
+          {/* ── Deposit, full payment or balance ─────────────── */}
+          {paying && (
             <section className="mt-14">
-              <h3 className="tv-h3 text-[var(--tv-ink)]">{c.uploadProofAgain}</h3>
+              <h3 className="tv-h3 text-[var(--tv-ink)]">{bk.status === "dp_confirmed" ? c.payBalance : t.booking.transferTitle}</h3>
+              {bk.status === "dp_confirmed" && <p className="tv-meta mt-1">{c.payBalanceNote}</p>}
               <dl className="tv-dl mt-5 border-y border-[var(--tv-border)]">
+                <div>
+                  <dt>{t.booking.dueNow}</dt>
+                  <dd className="flex items-center gap-1">
+                    <span className="tv-num text-[20px] font-medium">{formatIDR(dueNow)}</span>
+                    <CopyButton value={String(dueNow)} message={t.booking.copiedAmount} label={t.booking.copy} />
+                  </dd>
+                </div>
                 <div>
                   <dt>{t.booking.bank}</dt>
                   <dd>{data.settings.bank_name}</dd>
                 </div>
                 <div>
                   <dt>{t.booking.accountNumber}</dt>
-                  <dd className="tv-num font-medium">{data.settings.bank_account_number}</dd>
+                  <dd className="flex items-center gap-1">
+                    <span className="tv-num text-[17px] font-medium">{data.settings.bank_account_number}</span>
+                    <CopyButton
+                      value={data.settings.bank_account_number.replace(/\D/g, "")}
+                      message={t.booking.copied}
+                      label={t.booking.copy}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t.booking.accountHolder}</dt>
@@ -256,7 +288,7 @@ function CekBookingContent() {
                 <ProofUpload
                   bookingCode={bk.booking_code}
                   last4={last4}
-                  amount={bk.total_amount}
+                  amount={dueNow}
                   submitLabel={c.uploadProofAgain}
                   onUploaded={() => runLookup(bk.booking_code, last4)}
                 />
@@ -279,8 +311,10 @@ function CekBookingContent() {
               </ul>
             </section>
 
+            {active && (
             <section>
               <h3 className="tv-h3 text-[var(--tv-ink)]">{c.rescheduleTitle}</h3>
+              <p className="tv-meta mt-1">{canReschedule ? c.rescheduleRule : c.rescheduleClosed}</p>
               {reschedSent || bk.reschedule_requested_date ? (
                 <p className="mt-4 flex gap-2 text-[14px] leading-relaxed text-[var(--tv-success)]">
                   <Check className="mt-1 h-4 w-4 shrink-0" />
@@ -293,7 +327,7 @@ function CekBookingContent() {
                     )}
                   </span>
                 </p>
-              ) : !reschedOpen ? (
+              ) : !canReschedule ? null : !reschedOpen ? (
                 <button
                   type="button"
                   onClick={() => setReschedOpen(true)}
@@ -309,6 +343,7 @@ function CekBookingContent() {
                       onChange={setReschedDate}
                       minDate={localDateStr(new Date(Date.now() + 86400000))}
                       paxCount={bk.pax_count}
+                      packageId={bk.package_id}
                     />
                   </div>
                   {reschedDate && (
@@ -321,9 +356,15 @@ function CekBookingContent() {
                   <button type="submit" disabled={!reschedDate} className="tv-btn tv-btn-secondary">
                     {c.rescheduleBtn}
                   </button>
+                  {reschedError && (
+                    <p role="alert" className="text-[14px] text-[var(--tv-danger)]">
+                      {reschedError}
+                    </p>
+                  )}
                 </form>
               )}
             </section>
+            )}
           </div>
         </div>
       )}

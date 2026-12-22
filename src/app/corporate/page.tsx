@@ -49,12 +49,12 @@ export default function CorporatePage() {
     ? [
         ["Multi-vehicle convoy", "Hilux and Jimny running together, one lead crew per vehicle."],
         ["Company invoicing", "Formal invoice and tax details for finance teams."],
-        ["Tailored itinerary", "Team activity, drone reel, hotel pick-up — tell us what you need."],
+        ["Tailored itinerary", "Team activity, drone video, hotel pick-up. Tell us what you need."],
       ]
     : [
         ["Konvoi multi-unit", "Hilux dan Jimny jalan bareng, satu kru utama tiap unit."],
         ["Invoice perusahaan", "Invoice resmi dan data pajak untuk tim finance."],
-        ["Itinerary khusus", "Aktivitas tim, drone reel, jemput hotel — cukup ceritakan kebutuhannya."],
+        ["Itinerary khusus", "Aktivitas tim, video drone, jemput di hotel. Ceritakan saja kebutuhannya."],
       ];
 
   return (

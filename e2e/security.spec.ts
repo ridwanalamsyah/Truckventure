@@ -270,6 +270,44 @@ test.describe("a guest's own booking", () => {
     expect(sneaky.status()).toBe(404);
   });
 
+  test("a date change follows the H-3 rule and never lands on a taken or past day", async ({ request }) => {
+    const book = async (over: Record<string, unknown>) =>
+      (await (await request.post("/api/bookings", { headers: ip(), data: bookingBody({ vehicle_id: "veh-jimny-01", customer_phone: "081299997777", ...over }) })).json()).booking.booking_code as string;
+    const ask = async (booking_code: string, requested_date: string) =>
+      (await request.post("/api/bookings/lookup", { headers: ip(), data: { booking_code, last4: "7777", requested_date } })).status();
+    const far = await book({ trip_date: daysFromNow(130) });
+    await book({ trip_date: daysFromNow(132) });
+    const soon = await book({ trip_date: daysFromNow(1) });
+    expect(await ask(soon, daysFromNow(140))).toBe(400);
+    expect(await ask(far, daysFromNow(-2))).toBe(400);
+    expect(await ask(far, daysFromNow(132))).toBe(400);
+    expect(await ask(far, daysFromNow(140))).toBe(200);
+  });
+
+  test("the balance can be paid after the deposit, but a settled booking takes no more receipts", async ({ request }) => {
+    const { booking } = await (await request.post("/api/bookings", { headers: ip(), data: bookingBody({ trip_date: daysFromNow(150), customer_phone: "081299996666" }) })).json();
+    const send = () =>
+      request.post("/api/bookings/proof", {
+        headers: ip(),
+        multipart: { booking_code: booking.booking_code, last4: "6666", amount: "1000", proof: { name: "x.png", mimeType: "image/png", buffer: PNG } },
+      });
+    const cs = { cookie: await login(request, "cs") };
+    const mark = (status: string) => request.patch("/api/admin/bookings", { headers: cs, data: { booking_id: booking.id, status } });
+    expect((await mark("dp_confirmed")).status()).toBe(200);
+    const balance = await send();
+    expect(balance.status()).toBe(200);
+    expect((await balance.json()).booking.paid_amount).toBeGreaterThan(0);
+    expect((await mark("paid")).status()).toBe(200);
+    expect((await send()).status()).toBe(400);
+  });
+
+  test("oversized signatures and fake phone numbers are refused", async ({ request }) => {
+    const big = await request.post("/api/bookings", { headers: ip(), data: bookingBody({ trip_date: daysFromNow(155), waiver_signature_url: "x".repeat(400_000) }) });
+    expect(big.status()).toBe(400);
+    const phone = await request.post("/api/bookings", { headers: ip(), data: bookingBody({ trip_date: daysFromNow(155), customer_phone: "bukan nomor" }) });
+    expect(phone.status()).toBe(400);
+  });
+
   test("the group link only shows first names and refuses a full car", async ({ request }) => {
     expect((await request.get(`/api/participants?token=nope-nope-nope`, { headers: ip() })).status()).toBe(404);
     const noWaiver = await request.post("/api/participants", { headers: ip(), data: { token: groupToken, name: "Budi Santoso" } });

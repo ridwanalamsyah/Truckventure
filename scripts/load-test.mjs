@@ -9,7 +9,7 @@
 import autocannon from "autocannon";
 
 const base = (process.argv[2] || "http://localhost:3300").replace(/\/$/, "");
-if (/vercel\.app|truckventure\.(id|com)/.test(base) && !process.env.I_KNOW_THIS_IS_LIVE) {
+if (/vercel\.app|workers\.dev|truckventure\.(id|com)/.test(base) && !process.env.I_KNOW_THIS_IS_LIVE) {
   console.error("Refusing to load-test the live site. Point this at a local build.");
   process.exit(1);
 }

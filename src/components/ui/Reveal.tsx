@@ -32,7 +32,8 @@ export function Reveal({
           io.disconnect();
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+      // Start a little before the element enters, so fast scrolling never lands on a blank section
+      { rootMargin: "100000px 0px 5% 0px", threshold: 0 }
     );
     io.observe(el);
     return () => io.disconnect();

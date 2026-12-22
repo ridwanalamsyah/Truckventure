@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { clientIp, rateLimit, tooMany } from "@/lib/security";
 import { z } from "zod";
 import { BookingConflictError, createBookingAtomic, readDb, publicSettings } from "@/lib/store";
+import { storageMissing, storageMissingResponse } from "@/lib/persistence";
 
 const CreateBookingSchema = z.object({
   package_id: z.string().min(1),
@@ -10,18 +11,27 @@ const CreateBookingSchema = z.object({
   pax_count: z.number().int().min(1).max(6),
   addon_ids: z.array(z.string().max(60)).max(20).default([]),
   customer_name: z.string().min(2).max(120),
-  customer_phone: z.string().min(8).max(30),
+  customer_phone: z.string().max(30).refine((v) => /^\+?[\d\s().-]+$/.test(v) && v.replace(/\D/g, "").length >= 9),
   customer_email: z.string().email().optional().or(z.literal("")),
   dietary_notes: z.string().max(400).optional(),
   emergency_contact: z.string().min(5).max(160),
-  waiver_signature_url: z.string().min(2),
+  // A drawn signature is a PNG data URL; the cap keeps one form from bloating the database
+  waiver_signature_url: z.string().min(2).max(300_000),
   payment_scheme: z.enum(["dp", "full"]),
   promo_code: z.string().max(40).optional(),
   referral_code: z.string().max(40).optional(),
   voucher_code: z.string().max(40).optional(),
 });
 
+const FIELD_ERRORS: Record<string, string> = {
+  customer_name: "Isi nama lengkap Anda.",
+  customer_phone: "Nomor WhatsApp belum benar. Contoh: 081234567890.",
+  customer_email: "Alamat email belum benar.",
+  emergency_contact: "Isi nama dan nomor kontak darurat.",
+};
+
 export async function POST(req: NextRequest) {
+  if (storageMissing()) return storageMissingResponse();
   // Every booking holds a vehicle for 2 hours, so cap how many holds one address can open
   const limit = rateLimit(`book:${clientIp(req)}`, 6, 30 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
@@ -30,7 +40,7 @@ export async function POST(req: NextRequest) {
     const parsed = CreateBookingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Data booking belum lengkap atau tidak valid.", details: parsed.error.flatten() },
+        { error: FIELD_ERRORS[String(parsed.error.issues[0]?.path[0])] ?? "Data booking belum lengkap atau tidak valid.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }

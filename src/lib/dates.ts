@@ -6,6 +6,11 @@ export function addDaysStr(ds: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/** Today's date in Bandung (WIB, UTC+7) as YYYY-MM-DD. */
+export function todayWib(now: Date = new Date()): string {
+  return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
 /** How many calendar days a package keeps the vehicle out (a 2D1N camp: 2). */
 export function packageDays(pkg: Pick<Package, "duration_days" | "slug"> | undefined | null): number {
   if (!pkg) return 1;

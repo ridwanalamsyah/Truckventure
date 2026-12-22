@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clientIp, phoneMatchesLast4, rateLimit, tooMany } from "@/lib/security";
-import { expireOverdueHolds, mutateDb, readDb, publicSettings } from "@/lib/store";
+import { addDaysStr, packageDays, todayWib } from "@/lib/dates";
+import { expireOverdueHolds, isDateBlockedForVehicle, mutateDb, readDb, publicSettings } from "@/lib/store";
 
 const LOOKUP_LIMIT = 10;
 const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
@@ -50,17 +51,35 @@ export async function POST(req: NextRequest) {
     const code = String(body.booking_code || "").trim().toUpperCase();
     const last4 = String(body.last4 || "").trim();
     const requestedDate = String(body.requested_date || "").trim();
-    const reason = String(body.reason || "").trim();
+    const reason = String(body.reason || "").trim().slice(0, 300);
 
     if (!code || last4.length !== 4 || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
       return NextResponse.json({ error: "Data reschedule tidak lengkap." }, { status: 400 });
     }
+
+    const today = todayWib();
+    const lastFreeDay = addDaysStr(today, 3);
 
     const updated = await mutateDb((state) => {
       const booking = state.bookings.find(
         (b) => b.booking_code.toUpperCase() === code && phoneMatchesLast4(b.customer_phone, last4)
       );
       if (!booking) throw new Error("Booking tidak ditemukan.");
+      if (["cancelled", "expired", "completed"].includes(booking.status)) {
+        throw new Error("Booking ini sudah tidak aktif.");
+      }
+      if (booking.trip_date < lastFreeDay) {
+        throw new Error("Ganti tanggal hanya bisa sampai H-3. Hubungi kami lewat WhatsApp.");
+      }
+      if (requestedDate <= today || requestedDate === booking.trip_date) {
+        throw new Error("Pilih tanggal lain yang akan datang.");
+      }
+      const pkg = state.packages.find((p) => p.id === booking.package_id);
+      const free = isDateBlockedForVehicle(state, booking.vehicle_id, requestedDate, new Date(), {
+        days: packageDays(pkg),
+        excludeBookingId: booking.id,
+      });
+      if (!free.available) throw new Error("Mobil Anda sudah terisi di tanggal itu. Pilih tanggal lain.");
       booking.reschedule_requested_date = requestedDate;
       booking.reschedule_reason = reason || "Permintaan tamu via Cek Booking";
       return booking;

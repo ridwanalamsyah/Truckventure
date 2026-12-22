@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BookingConflictError,
   addParticipantInState,
@@ -24,11 +24,14 @@ import { generateIcsCalendarFeed } from "@/lib/ics";
 let tmpDbPath = "";
 
 beforeEach(() => {
+  // Freeze the calendar: the tests book fixed dates and the demo data is dated from "today"
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T01:00:00Z") });
   tmpDbPath = path.join(os.tmpdir(), `tv-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
   process.env.TRUCKVENTURE_DB_PATH = tmpDbPath;
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   if (tmpDbPath && fs.existsSync(tmpDbPath)) {
     fs.unlinkSync(tmpDbPath);
   }
@@ -165,7 +168,7 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
   });
 
   it("applies weekday pricing + WEEKDAY10 promo and rejects weekday-only promo on Saturday", async () => {
-    // 2026-12-24 is Thursday (Weekday)
+    // 2026-12-24 is a Thursday, 2026-12-26 a Saturday
     const weekdayBooking = await createBookingAtomic({
       package_id: "pkg-halfday",
       vehicle_id: "veh-hilux-01",
@@ -183,7 +186,6 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
     expect(weekdayBooking.booking.discount_amount).toBe(160000);
     expect(weekdayBooking.booking.total_amount).toBe(1440000);
 
-    // 2026-12-26 is Saturday (Weekend)
     await expect(
       createBookingAtomic({
         package_id: "pkg-halfday",

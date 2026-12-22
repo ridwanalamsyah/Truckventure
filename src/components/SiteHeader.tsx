@@ -96,7 +96,7 @@ export function SiteHeader() {
         }`}
       >
         <div className="tv-container flex h-[var(--tv-header-h)] items-center justify-between gap-6">
-          <Link href="/" aria-label="TRUCKVENTURE Overland Bandung — Home" className="-m-1 inline-flex min-h-[44px] items-center p-1">
+          <Link href="/" aria-label="TRUCKVENTURE Overland Bandung, Home" className="-m-1 inline-flex min-h-[44px] items-center p-1">
             <BrandMark tone={overHero ? "light" : "dark"} />
           </Link>
 

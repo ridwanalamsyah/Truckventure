@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendWaitlist } from "@/lib/store";
 import { clientIp, rateLimit, readJsonBody, tooMany } from "@/lib/security";
+import { storageMissing, storageMissingResponse } from "@/lib/persistence";
 
 const WaitlistSchema = z.object({
   desired_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -12,6 +13,7 @@ const WaitlistSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  if (storageMissing()) return storageMissingResponse();
   const limit = rateLimit(`waitlist:${clientIp(req)}`, 5, 60 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const read = await readJsonBody(req);

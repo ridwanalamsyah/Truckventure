@@ -561,13 +561,13 @@ export function createInitialSeed(): DatabaseState {
         excerpt_id: "Ingin mencoba camping 4x4 tapi belum pernah tidur di tenda? Ini gambaran suhu, jalur, dan apa saja yang perlu dibawa.",
         excerpt_en: "Curious about 4x4 highland camping but never slept in a tent? Here is what to expect on temperature, trails, and packing.",
         body_id:
-          "Banyak tamu Truckventure datang dengan kekhawatiran yang sama: apakah jalur offroad terlalu ekstrem dan apakah camping di ketinggian 1.425 MDPL merepotkan?\n\nDi Truckventure, seluruh perlengkapan camp — mulai dari tenda tahan hujan, matras tebal, sleeping bag bersih, hingga kopi seduh manual — sudah disiapkan kru lokal di bak kendaraan. Anda cukup membawa jaket hangat, 1–2 set baju ganti, dan alas kaki outdoor yang nyaman.\n\nSuhu sore berkisar 19–21°C dan turun hingga 14–16°C saat dini hari. Jalur kebun teh dan hutan pinus disesuaikan dengan profil rombongan agar tetap seru namun aman bagi pemula maupun anak-anak.",
+          "Banyak tamu Truckventure datang dengan kekhawatiran yang sama: apakah jalur offroad terlalu ekstrem dan apakah camping di ketinggian 1.425 MDPL merepotkan?\n\nDi Truckventure, seluruh perlengkapan camp sudah kami siapkan: tenda tahan hujan, matras tebal, sleeping bag bersih, sampai kopi. Anda cukup membawa jaket hangat, 1–2 set baju ganti, dan alas kaki outdoor yang nyaman.\n\nSuhu sore berkisar 19–21°C dan turun hingga 14–16°C saat dini hari. Jalur kebun teh dan hutan pinus disesuaikan dengan profil rombongan agar tetap seru namun aman bagi pemula maupun anak-anak.",
         body_en:
-          "Many Truckventure guests arrive with the same question: are the 4x4 trails too rough, and is camping at 1,425 MASL complicated?\n\nWith Truckventure, every essential — waterproof tents, insulated pads, fresh sleeping bags, and hand-brewed local coffee — is packed and set up by our local crew. You only need a warm jacket, 1–2 sets of spare clothes, and comfortable outdoor footwear.\n\nAfternoon temperatures hover around 19–21°C and dip to 14–16°C before sunrise. Our tea-estate and pine-forest tracks are paced to match your group so beginners and families stay comfortable throughout.",
+          "Many Truckventure guests arrive with the same question: are the 4x4 trails too rough, and is camping at 1,425 MASL complicated?\n\nWith Truckventure, we pack and set up everything: waterproof tents, insulated pads, fresh sleeping bags, and coffee. You only need a warm jacket, 1–2 sets of spare clothes, and comfortable outdoor footwear.\n\nAfternoon temperatures hover around 19–21°C and dip to 14–16°C before sunrise. Our tea-estate and pine-forest tracks are paced to match your group so beginners and families stay comfortable throughout.",
         location_label: "Bandung Highlands · 1.425 MDPL",
         read_minutes: 4,
         is_published: true,
-        published_at: now,
+        published_at: "2026-11-12T02:00:00.000Z",
       },
       {
         id: "fn-02",
@@ -583,7 +583,7 @@ export function createInitialSeed(): DatabaseState {
         location_label: "Fleet Notes · Dago Giri",
         read_minutes: 3,
         is_published: true,
-        published_at: now,
+        published_at: "2026-11-26T02:00:00.000Z",
       },
       {
         id: "fn-03",
@@ -599,7 +599,7 @@ export function createInitialSeed(): DatabaseState {
         location_label: "Rancabali & Lembang",
         read_minutes: 3,
         is_published: true,
-        published_at: now,
+        published_at: "2026-12-08T02:00:00.000Z",
       },
     ],
   };

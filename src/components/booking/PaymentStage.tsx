@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Copy, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { ProofUpload } from "./ProofUpload";
 import { GroupShare } from "./GroupShare";
-import { copyText, useToast } from "../ui/Toast";
+import { CopyButton } from "./CopyButton";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { buildCustomerConfirmToAdminWa } from "@/lib/whatsapp";
 import type { Booking, Package, SiteSettings, Vehicle } from "@/lib/types";
@@ -40,7 +40,6 @@ export function PaymentStage({
   settings: SiteSettings;
 }) {
   const { locale, t } = useLocale();
-  const toast = useToast();
   const [booking, setBooking] = useState(initialBooking);
   const [uploaded, setUploaded] = useState(false);
   const countdown = useCountdown(uploaded ? null : booking.hold_expires_at);
@@ -48,10 +47,6 @@ export function PaymentStage({
   const waLink = buildCustomerConfirmToAdminWa({ booking, pkg, vehicle, dueNow, settings });
   const last4 = booking.customer_phone.replace(/\D/g, "").slice(-4);
   const title = locale === "en" ? pkg.title_en : pkg.title_id;
-
-  const copy = async (value: string, msg: string) => {
-    if (await copyText(value)) toast.show(msg);
-  };
 
   return (
     <div className="tv-container-narrow tv-page">
@@ -92,7 +87,7 @@ export function PaymentStage({
             <dt>{t.booking.dueNow}</dt>
             <dd className="flex items-center gap-1">
               <span className="text-[20px] font-medium text-[var(--tv-ink)]">{formatIDR(dueNow)}</span>
-              <CopyBtn onClick={() => copy(String(dueNow), t.booking.copiedAmount)} label={t.booking.copy} />
+              <CopyButton value={String(dueNow)} message={t.booking.copiedAmount} label={t.booking.copy} />
             </dd>
           </div>
           <div>
@@ -103,8 +98,9 @@ export function PaymentStage({
             <dt>{t.booking.accountNumber}</dt>
             <dd className="flex items-center gap-1">
               <span className="tv-num text-[17px] font-medium tracking-[0.02em]">{settings.bank_account_number}</span>
-              <CopyBtn
-                onClick={() => copy(settings.bank_account_number.replace(/\s/g, ""), t.booking.copied)}
+              <CopyButton
+                value={settings.bank_account_number.replace(/\D/g, "")}
+                message={t.booking.copied}
                 label={t.booking.copy}
               />
             </dd>
@@ -179,21 +175,6 @@ export function PaymentStage({
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
-
-      {toast.node}
     </div>
-  );
-}
-
-function CopyBtn({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="-mr-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--tv-ink-muted)] transition-colors hover:bg-[var(--tv-surface-warm)] hover:text-[var(--tv-ink)]"
-    >
-      <Copy className="h-4 w-4" />
-    </button>
   );
 }

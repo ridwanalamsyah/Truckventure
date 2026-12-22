@@ -66,6 +66,7 @@ export function BookingWizard({
   const [wlName, setWlName] = useState("");
   const [wlPhone, setWlPhone] = useState("");
   const [wlDone, setWlDone] = useState(false);
+  const [wlError, setWlError] = useState("");
 
   // Guest & waiver
   const [customerName, setCustomerName] = useState("");
@@ -85,6 +86,7 @@ export function BookingWizard({
   const [paymentScheme, setPaymentScheme] = useState<PaymentScheme>("dp");
   const sigRef = useRef<SignaturePadHandle | null>(null);
   const topRef = useRef<HTMLDivElement | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
 
   // Submit
   const [submitting, setSubmitting] = useState(false);
@@ -179,18 +181,30 @@ export function BookingWizard({
 
   async function handleJoinWaitlist(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/waitlist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        desired_date: tripDate,
-        package_id: packageId,
-        customer_name: wlName,
-        customer_phone: wlPhone,
-      }),
-    });
-    if (res.ok) setWlDone(true);
+    setWlError("");
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          desired_date: tripDate,
+          package_id: packageId,
+          customer_name: wlName,
+          customer_phone: wlPhone,
+        }),
+      });
+      if (res.ok) return setWlDone(true);
+      const data = await res.json().catch(() => null);
+      setWlError(data?.error || b.errNetwork);
+    } catch {
+      setWlError(b.errNetwork);
+    }
   }
+
+  // On phones the message sits above the summary, off screen from the submit button
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [error]);
 
   async function handleSubmitBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -232,6 +246,13 @@ export function BookingWizard({
       } else {
         setCreatedBooking(data.booking);
         setDueNow(data.due_now);
+        // A refresh or a trip to the banking app must not lose the transfer details
+        const last4 = customerPhone.replace(/\D/g, "").slice(-4);
+        window.history.replaceState(
+          null,
+          "",
+          `/cek-booking?code=${encodeURIComponent(data.booking.booking_code)}&last4=${encodeURIComponent(last4)}`
+        );
         window.scrollTo({ top: 0 });
       }
     } catch {
@@ -550,6 +571,11 @@ export function BookingWizard({
                       <button type="submit" className="tv-btn tv-btn-secondary sm:col-span-2 sm:justify-self-start">
                         {b.waitlistBtn}
                       </button>
+                      {wlError && (
+                        <p role="alert" className="text-[14px] text-[var(--tv-danger)] sm:col-span-2">
+                          {wlError}
+                        </p>
+                      )}
                     </form>
                   )}
                 </section>
@@ -609,7 +635,7 @@ export function BookingWizard({
                       <div className="sm:col-span-2">
                         <label htmlFor="voucher" className="tv-label">{b.voucherLabel}</label>
                         <div className="flex gap-2">
-                          <input id="voucher" className="tv-input uppercase" placeholder="GIFT-XXXX" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())} />
+                          <input id="voucher" className="tv-input uppercase" placeholder="GIFT-XXXX-XXXX" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())} />
                           <button type="button" onClick={checkVoucherLive} className="tv-btn tv-btn-secondary mt-2 shrink-0 rounded-[var(--tv-radius-sm)] px-5">
                             {b.checkVoucher}
                           </button>
@@ -710,7 +736,10 @@ export function BookingWizard({
               </section>
 
               {error && (
-                <p role="alert" className="border-l-2 border-[var(--tv-danger)] pl-4 text-[14px] text-[var(--tv-danger)]">
+                <p
+                  role="alert"
+                  ref={errorRef}
+                  className="border-l-2 border-[var(--tv-danger)] pl-4 text-[14px] text-[var(--tv-danger)]">
                   {error}
                 </p>
               )}
@@ -739,7 +768,9 @@ export function BookingWizard({
               </div>
               <span className="hidden flex-1 lg:block" />
               {step < 3 ? (
+                // Separate keys: reusing one button would turn this click into a form submit on step 3
                 <button
+                  key="next"
                   type="button"
                   disabled={!canContinue || (step === 2 && availLoading)}
                   onClick={() => goTo((step + 1) as 2 | 3)}
@@ -749,7 +780,7 @@ export function BookingWizard({
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
-                <button type="submit" form="guest-form" disabled={submitting} className="tv-btn tv-btn-primary flex-1 lg:flex-none">
+                <button key="submit" type="submit" form="guest-form" disabled={submitting} className="tv-btn tv-btn-primary flex-1 lg:flex-none">
                   {submitting ? "…" : b.submitBooking}
                 </button>
               )}

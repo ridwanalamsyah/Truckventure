@@ -65,6 +65,32 @@ test("book a trip, pay by transfer and find it again", async ({ page }, testInfo
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("step 3 opens without error bubbles, and a refresh keeps the transfer details", async ({ page }) => {
+  await page.setExtraHTTPHeaders(ip());
+  await page.goto("/booking?pkg=half-day-offroad");
+  await page.getByRole("button", { name: /Lanjut/ }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Bulan berikutnya" }).click();
+  await page.locator("button[aria-label^='20']:not([disabled])").nth(12).click();
+  let submitted = false;
+  await page.exposeFunction("tvInvalid", () => (submitted = true));
+  await page.evaluate(() => document.addEventListener("invalid", () => (window as unknown as { tvInvalid(): void }).tvInvalid(), true));
+  await page.getByRole("button", { name: /Lanjut/ }).click();
+  await expect(page.getByLabel(/Nama lengkap/)).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(submitted).toBe(false);
+
+  await page.getByLabel(/Nama lengkap/).fill("Rina Lestari");
+  await page.getByLabel(/No\. WhatsApp/).fill("081355558888");
+  await page.getByLabel(/Kontak darurat/).fill("Ayah 081200001111");
+  await page.getByRole("checkbox", { name: /Saya setuju/ }).click();
+  await page.getByRole("button", { name: "Tahan jadwal" }).click();
+  await expect(page.getByText("Jadwal ditahan").first()).toBeVisible();
+  await expect(page).toHaveURL(/cek-booking\?code=TV-/);
+  await page.reload();
+  await expect(page.getByText("No. rekening")).toBeVisible();
+  await expect(page.getByText("Transfer sekarang")).toBeVisible();
+});
+
 test("the guest list link lets a friend add themselves", async ({ page, request }, testInfo) => {
   const res = await request.post("/api/bookings", {
     headers: ip(),

@@ -22,7 +22,7 @@ export function buildCustomerConfirmToAdminWa(params: {
 }): string {
   const { booking, pkg, vehicle, dueNow, settings } = params;
   const msg = [
-    `Halo Admin Truckventure, saya sudah booking & upload bukti transfer:`,
+    `Halo Admin Truckventure, saya mau konfirmasi booking:`,
     `• Kode Booking: ${booking.booking_code}`,
     `• Nama: ${booking.customer_name}`,
     `• Paket: ${pkg.title_id} (${booking.pax_count} orang)`,
@@ -117,7 +117,7 @@ export function buildAdminWaTemplate(params: {
       : `Dokumentasi foto/video sedang kami siapkan dan segera kami kirim link Google Drive-nya.`,
     ``,
     `Kalau berkenan, boleh bantu tulis ulasan singkat untuk perjalanan kemarin lewat link ini ya: ${reviewUrl}`,
-    `Sampai jumpa di jalur berikutnya — Beyond the Paved!`,
+    `Sampai jumpa di jalur berikutnya!`,
   ].join("\n");
   return buildWaLink(booking.customer_phone, text);
 }

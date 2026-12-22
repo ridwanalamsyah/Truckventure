@@ -10,7 +10,7 @@ import type { DatabaseState } from "./types";
  *   in `public.app_state` (see supabase/migrations/0004_app_state.sql). Every write is a
  *   compare-and-swap on `version`, so two serverless instances can never both book the
  *   same slot: the loser re-reads and re-checks.
- * - Otherwise a JSON file (.data/ locally, /tmp on Vercel, which does not survive redeploys).
+ * - Otherwise a JSON file (.data/ locally, a throwaway one when EPHEMERAL_DISK=1).
  */
 
 export interface Snapshot {
@@ -33,6 +33,19 @@ function supabaseEnv() {
 
 export function remoteStorageEnabled(): boolean {
   return supabaseEnv() !== null;
+}
+
+/**
+ * True on a host whose disk is thrown away and with no database set up: a booking would look
+ * saved and then vanish, after the guest has paid. Public forms refuse instead.
+ */
+export function storageMissing(): boolean {
+  return process.env.EPHEMERAL_DISK === "1" && !remoteStorageEnabled();
+}
+
+export function storageMissingResponse(): Response {
+  console.error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set: guest form refused.");
+  return Response.json({ error: "Form ini sedang tidak bisa dipakai. Hubungi kami lewat WhatsApp ya." }, { status: 503 });
 }
 
 function headers(key: string, extra: Record<string, string> = {}) {
