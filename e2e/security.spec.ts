@@ -54,6 +54,13 @@ test.describe("staff area without a session", () => {
     });
   }
 
+  test("the health check says the database answers and gives nothing else away", async ({ request }) => {
+    await request.get("/api/catalog");
+    const res = await request.get("/api/health");
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, storage: "file" });
+  });
+
   test("the backup is for the owner only and carries no PINs or secrets", async ({ request }) => {
     const cs = await request.get("/api/admin/backup", { headers: { cookie: await login(request, "cs") } });
     expect(cs.status()).toBe(403);

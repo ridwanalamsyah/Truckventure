@@ -39,6 +39,8 @@ Cara kerjanya: setiap penulisan memakai *compare-and-swap* pada nomor versi, jad
 
 **Backup:** Panel → Keuangan → *Unduh backup* menyimpan semua booking, tamu, pembayaran, dan pengaturan sebagai file JSON (tanpa PIN, tanpa gambar bukti transfer). Unduh berkala.
 
+**Pemantauan:** `/api/health` menjawab 200 dan `"storage":"cloudflare"` selama database bisa dibaca.
+
 **Pindahan dari Supabase:** saat database Cloudflare masih kosong dan `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` terpasang, data dan bukti transfer lama disalin sekali secara otomatis (log: `Moved the database from Supabase`). Supabase hanya dibaca. Setelah itu kedua secret boleh dihapus. Jangan pernah menambah migrasi `deleted_classes` untuk `TruckventureStore` di `wrangler.jsonc`: itu menghapus semua booking.
 
 File di `supabase/migrations` berasal dari hosting lama dan tidak dipakai di Cloudflare.
