@@ -37,11 +37,11 @@ test("customer service verifies a transfer and the booking turns DP-confirmed", 
   const row = page.getByText(booking.booking_code).first();
   await expect(row).toBeVisible();
   await row.click();
-  await page.getByRole("button", { name: "DP terverifikasi" }).click();
+  await page.getByRole("button", { name: "DP diterima" }).click();
   // It leaves the "to verify" queue and shows up as confirmed.
   await page.getByRole("tab", { name: /^Terkonfirmasi/ }).click();
   await expect(page.getByText(booking.booking_code).first()).toBeVisible();
-  await expect(page.getByText("DP Terverifikasi", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("DP diterima", { exact: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -4,23 +4,19 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
-import { ElevationProfile } from "../home/ElevationProfile";
 import { PackageCards } from "../home/PackageCards";
 import { Reveal } from "../ui/Reveal";
 import { fmt, formatIDR, localizeDuration } from "@/lib/i18n";
 import { unitSuffix } from "@/lib/pricing";
-import { fleetImageFor, optimized } from "@/lib/media";
-import { useContact } from "../ContactProvider";
-import { buildWaLink } from "@/lib/whatsapp";
+import { fleetImageFor, optimized, packagePhoto, tripPhoto } from "@/lib/media";
+import { WaLink } from "../ContactProvider";
 import type { Package, Review, Vehicle } from "@/lib/types";
 
 export function SectionHead({
-  eyebrow,
   title,
   sub,
   aside,
 }: {
-  eyebrow: string;
   title: string;
   sub?: string;
   aside?: React.ReactNode;
@@ -28,8 +24,7 @@ export function SectionHead({
   return (
     <Reveal className="grid gap-4 md:grid-cols-12 md:items-end md:gap-8">
       <div className="md:col-span-7">
-        <p className="tv-eyebrow">{eyebrow}</p>
-        <h2 className="tv-h2 mt-4 text-[var(--tv-ink)] md:mt-5">{title}</h2>
+        <h2 className="tv-h2 text-[var(--tv-ink)]">{title}</h2>
       </div>
       {(sub || aside) && (
         <div className="md:col-span-5 md:pb-1.5">
@@ -67,29 +62,87 @@ export function WhySection() {
   const { t } = useLocale();
   return (
     <section className="tv-section">
-      <div className="tv-container grid gap-8 md:grid-cols-12 md:gap-8">
-        <Reveal className="md:col-span-5">
-          <p className="tv-eyebrow">{t.why2.eyebrow}</p>
-          <h2 className="tv-h2 mt-4 max-w-[16ch] text-[var(--tv-ink)] md:mt-5">{t.why.title}</h2>
-        </Reveal>
-        <ol className="md:col-span-7">
-          {t.why.items.map((item, i) => (
-            <Reveal
-              as="li"
-              key={item.code}
-              delay={i * 90}
-              className={`grid grid-cols-[2rem_1fr] gap-3 py-4 md:grid-cols-[2.5rem_1fr] md:gap-6 md:py-7 ${
-                i > 0 ? "border-t border-[var(--tv-border)]" : "pt-0 md:pt-2"
-              }`}
-            >
-              <span className="tv-num pt-0.5 text-[13px] text-[var(--tv-terracotta)]">{i + 1}</span>
-              <div>
-                <h3 className="text-[17px] font-medium leading-snug text-[var(--tv-ink)] md:text-[20px]">{item.title}</h3>
-                <p className="tv-body mt-2.5 hidden text-[15px] leading-relaxed md:block">{item.desc}</p>
-              </div>
-            </Reveal>
+      <div className="tv-container">
+        <h2 className="tv-h2 max-w-[18ch] text-[var(--tv-ink)]">{t.why.title}</h2>
+        <img
+          {...tripPhoto("kebun-teh")}
+          sizes="(min-width: 1280px) 1160px, 92vw"
+          loading="lazy"
+          alt={t.why.photoAlt}
+          className="mt-8 aspect-[4/3] w-full rounded-[14px] object-cover object-right md:mt-12 md:aspect-[21/9]"
+        />
+        <ul className="mt-8 grid gap-7 md:mt-10 md:grid-cols-3 md:gap-10">
+          {t.why.items.map((item) => (
+            <li key={item.title}>
+              <h3 className="text-[17px] font-medium leading-snug text-[var(--tv-ink)] md:text-[18px]">{item.title}</h3>
+              <p className="tv-body mt-2 text-[15px] leading-relaxed">{item.desc}</p>
+            </li>
           ))}
-        </ol>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Real frames from the owner's own trips. */
+export function PhotosSection() {
+  const { t } = useLocale();
+  return (
+    <section className="tv-section">
+      <div className="tv-container">
+        <h2 className="tv-h2 text-[var(--tv-ink)]">{t.photos.title}</h2>
+        <ul className="mt-8 grid grid-cols-2 gap-3 md:mt-12 md:grid-cols-3 md:gap-5">
+          {(["sungai", "curug", "senja"] as const).map((name, i) => (
+            <li key={name} className={i === 0 ? "col-span-2 md:col-span-1" : ""}>
+              <figure>
+                <img
+                  {...tripPhoto(name)}
+                  sizes={i === 0 ? "(min-width: 768px) 31vw, 92vw" : "(min-width: 768px) 31vw, 45vw"}
+                  loading="lazy"
+                  alt=""
+                  className="aspect-[4/3] w-full rounded-[14px] object-cover"
+                />
+                <figcaption className="tv-meta mt-2">{t.photos.items[i]}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Home: which cars there are, with the way to the full page. */
+export function FleetTeaser({ vehicles }: { vehicles: Vehicle[] }) {
+  const { t } = useLocale();
+  return (
+    <section className="tv-section pt-0 md:pt-0">
+      <div className="tv-container">
+        <SectionHead
+          title={t.fleet.title}
+          aside={
+            <Link href="/armada" className="tv-link inline-flex min-h-[44px] items-center text-[15px] md:float-right">
+              {t.fleet.see}
+            </Link>
+          }
+        />
+        <ul className="mt-6 grid grid-cols-2 gap-3 md:mt-10 md:gap-5">
+          {vehicles.map((v) => (
+            <li key={v.id}>
+              <div className="flex aspect-[16/11] items-end justify-center rounded-[14px] bg-[var(--tv-surface-warm)] px-3 pb-3 md:aspect-[16/7] md:px-8 md:pb-6">
+                <img
+                  {...optimized(fleetImageFor(v.id), [256, 384, 640])}
+                  sizes="(min-width: 768px) 40vw, 42vw"
+                  loading="lazy"
+                  alt=""
+                  className="max-h-full w-full object-contain object-bottom mix-blend-multiply"
+                />
+              </div>
+              <p className="mt-3 text-[15px] font-medium text-[var(--tv-ink)] md:text-[17px]">{v.name}</p>
+              <p className="tv-meta">{fmt(t.fleet.capacity, { n: v.capacity })}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -102,7 +155,6 @@ export function PackagesTeaser({ packages }: { packages: Package[] }) {
     <section className="tv-section bg-[var(--tv-surface)]">
       <div className="tv-container">
         <SectionHead
-          eyebrow={t.packagesSection.eyebrow}
           title={t.packagesSection.title}
           sub={t.packagesSection.sub}
         />
@@ -118,20 +170,6 @@ export function PackagesTeaser({ packages }: { packages: Package[] }) {
   );
 }
 
-export function RouteSection() {
-  const { t } = useLocale();
-  return (
-    <section className="tv-section">
-      <div className="tv-container">
-        <SectionHead eyebrow={t.elevation.eyebrow} title={t.elevation.title} sub={t.elevation.sub} />
-        <Reveal className="mt-10 md:mt-20">
-          <ElevationProfile />
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 export function StoriesSection({ reviews }: { reviews: Review[] }) {
   const { locale, t } = useLocale();
   if (!reviews.length) return null;
@@ -139,10 +177,9 @@ export function StoriesSection({ reviews }: { reviews: Review[] }) {
     <section className="tv-section">
       <div className="tv-container">
         <SectionHead
-          eyebrow={t.gallery.eyebrow}
           title={t.gallery.title}
           aside={
-            <Link href="/review" className="tv-link inline-flex min-h-[44px] items-center text-[15px]">
+            <Link href="/review" className="tv-link inline-flex min-h-[44px] items-center text-[15px] md:float-right">
               {t.gallery.writeReview}
             </Link>
           }
@@ -171,7 +208,7 @@ export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[
   return (
     <section className={withHead ? "tv-section" : "pb-16 md:pb-24"}>
       <div className="tv-container">
-        {withHead && <SectionHead eyebrow={t.fleet.eyebrow} title={t.fleet.title} />}
+        {withHead && <SectionHead title={t.fleet.title} />}
 
         <ul className={`grid gap-12 md:grid-cols-2 ${withHead ? "mt-8 md:mt-16" : ""}`}>
           {vehicles.map((v, i) => {
@@ -187,7 +224,7 @@ export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[
                     />
                   </div>
                   <div className="mt-4 flex items-baseline justify-between gap-3 md:mt-6">
-                    <h2 className="text-[19px] font-medium text-[var(--tv-ink)] md:text-[22px]">{v.short_name}</h2>
+                    <h2 className="text-[19px] font-medium text-[var(--tv-ink)] md:text-[22px]">{v.name}</h2>
                     <span className="tv-num shrink-0 text-[13px] text-[var(--tv-ink-muted)]">
                       {fmt(t.fleet.capacity, { n: v.capacity })}
                     </span>
@@ -205,11 +242,10 @@ export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[
             {t.fleet.safetyItems.map((item, i) => (
               <li
                 key={i}
-                className={`flex gap-4 py-3 text-[15px] leading-relaxed text-[var(--tv-ink-muted)] md:py-4 ${
+                className={`py-3 text-[15px] leading-relaxed text-[var(--tv-ink-muted)] md:py-4 ${
                   i > 0 ? "border-t border-[var(--tv-border)]" : "pt-0"
                 }`}
               >
-                <span className="tv-num w-5 shrink-0 text-[13px] leading-[1.9] text-[var(--tv-ink-faint)]">{i + 1}</span>
                 {item}
               </li>
             ))}
@@ -266,11 +302,7 @@ export function FaqSection() {
 /** Closing call to action, shared by home and the inner pages. */
 export function ClosingCta() {
   const { locale, t } = useLocale();
-  const { wa } = useContact();
-  const waHref = buildWaLink(
-    wa,
-    locale === "en" ? "Hi Truckventure, I'd like to ask about a 4x4 trip." : "Halo Truckventure, saya mau tanya jadwal trip 4x4."
-  );
+  const waText = locale === "en" ? "Hi Truckventure, I'd like to ask about a 4x4 trip." : "Halo Truckventure, saya mau tanya jadwal trip 4x4.";
   return (
     <section className="relative isolate overflow-hidden bg-[var(--tv-ink)] text-[var(--tv-canvas)]">
       <Reveal className="tv-container py-20 md:py-32">
@@ -284,14 +316,11 @@ export function ClosingCta() {
             {t.hero.ctaPrimary}
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noreferrer"
+          <WaLink text={waText}
             className="inline-flex min-h-[44px] items-center text-[15px] underline decoration-[rgba(248,246,241,0.5)] underline-offset-[6px]"
           >
             {t.closing.wa}
-          </a>
+          </WaLink>
         </div>
       </Reveal>
     </section>
@@ -301,11 +330,7 @@ export function ClosingCta() {
 /** End of an inner page: one plain next step instead of another big banner. */
 export function NextStep({ text, cta, href }: { text: string; cta: string; href: string }) {
   const { locale } = useLocale();
-  const { wa } = useContact();
-  const waHref = buildWaLink(
-    wa,
-    locale === "en" ? "Hi Truckventure, I'd like to ask about a trip." : "Halo Truckventure, saya mau tanya soal trip."
-  );
+  const waText = locale === "en" ? "Hi Truckventure, I'd like to ask about a trip." : "Halo Truckventure, saya mau tanya soal trip.";
   return (
     <section className="border-t border-[var(--tv-border)]">
       <div className="tv-container flex flex-col gap-5 py-12 md:flex-row md:items-center md:justify-between md:py-16">
@@ -315,9 +340,9 @@ export function NextStep({ text, cta, href }: { text: string; cta: string; href:
             {cta}
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <a href={waHref} target="_blank" rel="noreferrer" className="tv-link inline-flex min-h-[44px] items-center text-[15px]">
+          <WaLink text={waText} className="tv-link inline-flex min-h-[44px] items-center text-[15px]">
             WhatsApp
-          </a>
+          </WaLink>
         </div>
       </div>
     </section>
@@ -339,14 +364,21 @@ function PackageRow({ pkg }: { pkg: Package }) {
   return (
     <li className="border-t border-[var(--tv-border)] py-8 md:py-10">
       <div className="md:grid md:grid-cols-12 md:gap-8">
-        <div className="md:col-span-7">
+        <img
+          {...tripPhoto(packagePhoto(pkg.id))}
+          sizes="(min-width: 768px) 280px, 92vw"
+          loading="lazy"
+          alt=""
+          className="mb-5 aspect-[3/2] w-full rounded-[10px] object-cover md:col-span-3 md:mb-0 md:aspect-[4/3]"
+        />
+        <div className="md:col-span-5">
           <h2 className="text-[21px] font-medium tracking-[-0.015em] text-[var(--tv-ink)] md:text-[24px]">{title}</h2>
           <p className="tv-meta mt-1">
             {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}
           </p>
           <p className="tv-body mt-3 text-[15px] leading-relaxed">{summary}</p>
         </div>
-        <div className="mt-5 md:col-span-5 md:mt-0 md:text-right">
+        <div className="mt-5 md:col-span-4 md:mt-0 md:text-right">
           <p className="tv-num text-[20px] font-medium text-[var(--tv-ink)]">
             {formatIDR(pkg.base_price_weekday)} <span className="text-[14px] font-normal text-[var(--tv-ink-muted)]">{unit}</span>
           </p>
@@ -418,7 +450,7 @@ export function PaketPage({ packages }: { packages: Package[] }) {
         </p>
       </section>
       <NextStep
-        text={locale === "en" ? "Not sure which one? Ask us." : "Bingung pilih yang mana? Tanya saja."}
+        text={locale === "en" ? "Not sure which one to pick?" : "Masih bingung pilih yang mana?"}
         cta={locale === "en" ? "Check dates" : "Cek jadwal"}
         href="/booking"
       />
@@ -433,7 +465,7 @@ export function ArmadaPage({ vehicles }: { vehicles: Vehicle[] }) {
       <PageIntro title={t.pages.armada.title} sub={t.pages.armada.sub} />
       <FleetSection vehicles={vehicles} withHead={false} />
       <NextStep
-        text={locale === "en" ? "See which vehicle is free on your date." : "Lihat mobil mana yang kosong di tanggal Anda."}
+        text={locale === "en" ? "See which vehicle is free on your date." : "Cek mobil mana yang kosong di tanggal Anda."}
         cta={locale === "en" ? "Check dates" : "Cek jadwal"}
         href="/booking"
       />

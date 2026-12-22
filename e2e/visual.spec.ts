@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
  *   npx playwright test --project=visual --update-snapshots
  */
 
-const PAGES = ["/", "/paket", "/armada", "/faq", "/booking", "/cek-booking", "/corporate", "/voucher", "/field-notes", "/review", "/links", "/admin"];
+const PAGES = ["/", "/paket", "/armada", "/faq", "/booking", "/cek-booking", "/corporate", "/voucher", "/field-notes", "/syarat-ketentuan", "/review", "/links", "/admin"];
 const WIDTHS = [
   { name: "phone-360", width: 360, height: 740 },
   { name: "tablet-768", width: 768, height: 1024 },

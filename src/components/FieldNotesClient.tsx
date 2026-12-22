@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLocale } from "./LocaleProvider";
-import { formatTripDate, localizeElevation } from "@/lib/i18n";
+import { formatTripDate } from "@/lib/i18n";
 import type { FieldNote } from "@/lib/types";
 
 export function FieldNotesListClient({ notes }: { notes: FieldNote[] }) {
@@ -14,9 +14,9 @@ export function FieldNotesListClient({ notes }: { notes: FieldNote[] }) {
   return (
     <div className="tv-container tv-page">
       <div className="max-w-[44rem]">
-        <h1 className="tv-h1 text-[var(--tv-ink)]">{en ? "Journal" : "Jurnal"}</h1>
+        <h1 className="tv-h1 text-[var(--tv-ink)]">{en ? "Notes" : "Catatan"}</h1>
         <p className="tv-lead mt-3">
-          {en ? "Routes, gear and tips for the Bandung highlands." : "Rute, perlengkapan, dan tips untuk dataran tinggi Bandung."}
+          {en ? "Worth a read before you leave." : "Baca sebentar sebelum berangkat."}
         </p>
       </div>
 
@@ -28,7 +28,7 @@ export function FieldNotesListClient({ notes }: { notes: FieldNote[] }) {
               className="group grid gap-3 py-8 md:grid-cols-12 md:gap-8 md:py-10"
             >
               <div className="tv-meta md:col-span-3">
-                <p>{localizeElevation(note.location_label, locale)}</p>
+                <p>{note.location_label}</p>
                 <p className="tv-num mt-0.5">
                   {note.published_at ? formatTripDate(note.published_at.slice(0, 10), locale, { short: true }) : ""}
                   {note.published_at ? " · " : ""}
@@ -67,12 +67,12 @@ export function FieldNoteDetailClient({ note }: { note: FieldNote }) {
           className="-ml-1 inline-flex min-h-[44px] items-center gap-2 px-1 text-[14px] text-[var(--tv-ink-muted)] hover:text-[var(--tv-ink)]"
         >
           <ArrowLeft className="h-4 w-4" />
-          {en ? "All field notes" : "Semua jurnal"}
+          {en ? "All notes" : "Semua catatan"}
         </Link>
 
         <header className="mt-8">
           <p className="tv-meta">
-            {localizeElevation(note.location_label, locale)} · {note.read_minutes} {en ? "min read" : "menit baca"}
+            {note.location_label} · {note.read_minutes} {en ? "min read" : "menit baca"}
           </p>
           <h1 className="tv-h1 mt-4 text-[var(--tv-ink)]">{title}</h1>
           <p className="tv-lead mt-6">{en ? note.excerpt_en : note.excerpt_id}</p>
@@ -93,12 +93,7 @@ export function FieldNoteDetailClient({ note }: { note: FieldNote }) {
 
         <aside className="mt-20 border-t border-[var(--tv-ink)] pt-8">
           <p className="tv-h3 text-[var(--tv-ink)]">
-            {en ? "Want to drive this route with us?" : "Mau coba jalur ini bareng Truckventure?"}
-          </p>
-          <p className="tv-body mt-2 text-[15px]">
-            {en
-              ? "Private 4x4 trips from IDR 400K per guest, with live Hilux & Jimny availability."
-              : "Trip 4x4 privat mulai Rp 400K per orang, ketersediaan Hilux & Jimny real-time."}
+            {en ? "Ready to go?" : "Siap berangkat?"}
           </p>
           <Link href="/booking" className="tv-btn tv-btn-primary mt-6">
             {en ? "Check dates" : "Cek jadwal"}

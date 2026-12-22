@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext } from "react";
+import { buildWaLink } from "@/lib/whatsapp";
 
 export interface PublicContact {
   /** WhatsApp number in international form without +, e.g. 6281234567890 */
@@ -20,10 +21,21 @@ export function useContact(): PublicContact {
   return useContext(ContactContext);
 }
 
-/** 6281234567890 → +62 812 3456 7890 */
-export function formatWa(wa: string): string {
-  const d = wa.replace(/\D/g, "");
-  if (!d.startsWith("62") || d.length < 10) return d ? `+${d}` : "";
-  const rest = d.slice(2);
-  return `+62 ${rest.slice(0, 3)} ${rest.slice(3, 7)} ${rest.slice(7)}`.trim();
+/** Link to the admin's WhatsApp. Renders nothing until a number is filled in at the panel. */
+export function WaLink({
+  text,
+  className,
+  children,
+}: {
+  text: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { wa } = useContact();
+  if (!wa) return null;
+  return (
+    <a href={buildWaLink(wa, text)} target="_blank" rel="noreferrer" className={className}>
+      {children}
+    </a>
+  );
 }

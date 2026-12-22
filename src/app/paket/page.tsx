@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta(
   "/paket",
   "Paket trip & harga",
-  "Half-day, full-day, 2D1N camp dan custom expedition 4x4 privat di dataran tinggi Bandung. Mulai Rp 400K per orang, satu mobil satu rombongan."
+  "Harga dan isi paket offroad setengah hari, seharian ke curug, camping 2 hari 1 malam, dan rute khusus di dataran tinggi Bandung."
 );
 
 export default async function Page() {

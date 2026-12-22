@@ -23,9 +23,9 @@ const VALID_STATUSES: BookingStatus[] = [
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden: crew cannot modify bookings or payments." }, { status: 403 });
+    return NextResponse.json({ error: "Akun kru tidak bisa mengubah booking atau pembayaran." }, { status: 403 });
   }
 
   try {
@@ -42,6 +42,7 @@ export async function PATCH(req: NextRequest) {
 
         if (body.status && VALID_STATUSES.includes(body.status)) {
           booking.status = body.status;
+          booking.proof_rejected_reason = null;
           if (body.status === "dp_confirmed") {
             const dpAmount = Math.round((booking.total_amount * (state.site_settings.dp_percentage || 30)) / 100);
             booking.paid_amount = Math.max(booking.paid_amount, Number(body.paid_amount || dpAmount));
@@ -51,10 +52,28 @@ export async function PATCH(req: NextRequest) {
             booking.hold_expires_at = null;
           }
           // Mark latest payment as verified
-          const latestPayment = state.payments.find((p) => p.booking_id === booking.id && !p.verified_at);
+          const latestPayment = state.payments.find((p) => p.booking_id === booking.id && !p.verified_at && !p.rejected_at);
           if (latestPayment && (body.status === "dp_confirmed" || body.status === "paid")) {
             latestPayment.verified_by = user.id;
             latestPayment.verified_at = new Date().toISOString();
+          }
+        }
+
+        if (body.reject_proof !== undefined) {
+          const reason = String(body.reject_proof || "").trim().slice(0, 200);
+          if (reason.length < 3) throw new Error("Tulis alasannya supaya tamu tahu apa yang harus diperbaiki.");
+          if (booking.status !== "waiting_verification") throw new Error("Tidak ada bukti yang menunggu dicek.");
+          for (const p of state.payments) {
+            if (p.booking_id === booking.id && !p.verified_at && !p.rejected_at) p.rejected_at = new Date().toISOString();
+          }
+          booking.proof_rejected_reason = reason;
+          if (booking.paid_amount > 0) {
+            // The deposit stands; only the receipt for the balance was refused
+            booking.status = "dp_confirmed";
+          } else {
+            // The guest gets a full day to send a new receipt, the date stays theirs meanwhile
+            booking.status = "pending_payment";
+            booking.hold_expires_at = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           }
         }
 
@@ -85,7 +104,7 @@ export async function PATCH(req: NextRequest) {
             excludeBookingId: booking.id,
           });
           if (!check.available) {
-            throw new Error("Tanggal reschedule sudah terisi atau diblokir untuk unit ini.");
+            throw new Error("Mobil ini sudah terisi di tanggal itu.");
           }
           booking.trip_date = body.trip_date;
           booking.reschedule_requested_date = null;
@@ -116,9 +135,9 @@ export async function PATCH(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   try {

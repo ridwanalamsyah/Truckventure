@@ -15,6 +15,7 @@ export class TruckventureStore extends DurableObject {
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS state (piece INTEGER PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS hits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS proofs (name TEXT NOT NULL, piece INTEGER NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (name, piece));
     `);
   }
@@ -42,6 +43,24 @@ export class TruckventureStore extends DurableObject {
       sql.exec("INSERT INTO meta (id, version) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET version = excluded.version", version + 1);
       return true;
     });
+  }
+
+  /** Counts one attempt; returns how many there were in this window and when it ends. */
+  hit(key: string, windowMs: number): { count: number; resetAt: number } {
+    const sql = this.ctx.storage.sql;
+    const now = Date.now();
+    sql.exec("DELETE FROM hits WHERE reset_at <= ?", now);
+    return sql
+      .exec<{ count: number; resetAt: number }>(
+        "INSERT INTO hits (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET count = count + 1 RETURNING count, reset_at AS resetAt",
+        key,
+        now + windowMs
+      )
+      .one();
+  }
+
+  clearHits(key: string): void {
+    this.ctx.storage.sql.exec("DELETE FROM hits WHERE key = ?", key);
   }
 
   putProof(name: string, mime: string, data: ArrayBuffer): void {

@@ -389,3 +389,53 @@ test.describe("public data", () => {
     expect(last).toBe(429);
   });
 });
+
+test.describe("refusing a transfer receipt", () => {
+  const png = Buffer.from(
+    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
+    "hex"
+  );
+  const upload = (request: import("@playwright/test").APIRequestContext, booking_code: string) =>
+    request.post("/api/bookings/proof", {
+      headers: ip(),
+      multipart: { booking_code, last4: "4321", amount: "240000", proof: { name: "bukti.png", mimeType: "image/png", buffer: png } },
+    });
+
+  test("the guest sees why, keeps the date and can send a new one", async ({ request }) => {
+    const made = await request.post("/api/bookings", { headers: ip(), data: bookingBody({ trip_date: daysFromNow(165), customer_phone: "081255554321" }) });
+    const { booking } = await made.json();
+    expect((await upload(request, booking.booking_code)).ok()).toBeTruthy();
+
+    const crew = await login(request, "crew");
+    const cs = await login(request, "cs");
+    const refuse = (cookie: string, reject_proof: string) =>
+      request.patch("/api/admin/bookings", { headers: { cookie }, data: { booking_id: booking.id, reject_proof } });
+    expect((await refuse(crew, "Nominal kurang")).status()).toBe(403);
+    expect((await refuse(cs, "")).status()).toBe(400);
+    expect((await refuse(cs, "Nominal kurang")).status()).toBe(200);
+    expect((await refuse(cs, "Dua kali")).status()).toBe(400);
+
+    const look = async () =>
+      (await (await request.get(`/api/bookings/lookup?code=${booking.booking_code}&last4=4321`, { headers: ip() })).json()).booking;
+    const refused = await look();
+    expect(refused.status).toBe("pending_payment");
+    expect(refused.proof_rejected_reason).toBe("Nominal kurang");
+    expect(new Date(refused.hold_expires_at).getTime()).toBeGreaterThan(Date.now() + 20 * 3600_000);
+
+    expect((await upload(request, booking.booking_code)).ok()).toBeTruthy();
+    const again = await look();
+    expect(again.status).toBe("waiting_verification");
+    expect(again.proof_rejected_reason).toBeNull();
+  });
+});
+
+test("vehicle seats: out of range is refused, the biggest car sets the trip limit", async ({ request }) => {
+  const cookie = await login(request, "cs");
+  const set = (vehicle_id: string, capacity: number) => request.patch("/api/admin/blocks", { headers: { cookie }, data: { vehicle_id, capacity } });
+  expect((await set("veh-hilux-01", 0)).status()).toBe(400);
+  expect((await set("veh-hilux-01", 20)).status()).toBe(400);
+  expect((await set("veh-hilux-01", 5)).status()).toBe(200);
+  const { packages } = await (await request.get("/api/catalog")).json();
+  for (const p of packages) expect(p.max_pax).toBe(5);
+  expect((await set("veh-hilux-01", 6)).status()).toBe(200);
+});

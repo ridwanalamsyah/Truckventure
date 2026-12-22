@@ -6,19 +6,17 @@ import { ArrowUpRight } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { LocaleSwitch } from "@/components/SiteHeader";
 import { FLEET_IMAGES, optimized } from "@/lib/media";
-import { useContact } from "@/components/ContactProvider";
-import { buildWaLink } from "@/lib/whatsapp";
+import { WaLink } from "@/components/ContactProvider";
 
 export default function LinksPage() {
   const { locale, t } = useLocale();
-  const { wa } = useContact();
   const en = locale === "en";
 
   const links = [
-    { href: "/booking", label: t.links.primaryCta, sub: en ? "Live Hilux & Jimny calendar" : "Kalender Hilux & Jimny real-time" },
-    { href: "/paket", label: en ? "Trips & prices" : "Paket & harga", sub: en ? "From IDR 400K per guest" : "Mulai Rp 400K per orang" },
+    { href: "/booking", label: t.links.primaryCta, sub: en ? "See which dates are free" : "Lihat tanggal yang masih kosong" },
+    { href: "/paket", label: en ? "Trips & prices" : "Paket & harga" },
     { href: "/cek-booking", label: t.links.checkCta },
-    { href: "/voucher", label: "Gift Voucher" },
+    { href: "/voucher", label: t.nav.voucher },
     { href: "/corporate", label: t.links.corpCta },
     { href: "/field-notes", label: t.nav.journal },
   ];
@@ -68,22 +66,17 @@ export default function LinksPage() {
               <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60" />
             </Link>
           ))}
-          <a
-            href={buildWaLink(
-              wa,
-              en ? "Hi Truckventure, I'd like to ask about a 4x4 trip in Bandung." : "Halo Admin Truckventure, saya mau tanya jadwal trip 4x4 Bandung."
-            )}
-            target="_blank"
-            rel="noreferrer"
+          <WaLink
+            text={en ? "Hi Truckventure, I'd like to ask about a 4x4 trip in Bandung." : "Halo Truckventure, saya mau tanya jadwal trip 4x4 Bandung."}
             className="flex min-h-[60px] items-center justify-between gap-4 rounded-[var(--tv-radius)] px-5 text-[15px] font-medium text-[var(--tv-ink)] ring-1 ring-[var(--tv-border-strong)] ring-inset transition-colors hover:ring-[var(--tv-ink)]"
           >
             {t.links.waCta}
             <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60" />
-          </a>
+          </WaLink>
         </nav>
 
         <p className="mt-auto pt-12 text-center text-[12px] text-[var(--tv-ink-faint)]">
-          Dago Giri, Bandung · Beyond the Paved.
+          Bandung
         </p>
       </div>
     </div>

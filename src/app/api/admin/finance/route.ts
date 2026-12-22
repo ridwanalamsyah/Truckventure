@@ -5,10 +5,10 @@ import { mutateDb, readDb } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canAccessFinance(user.role)) {
     return NextResponse.json(
-      { error: "Forbidden: financial reports are restricted to Owner." },
+      { error: "Laporan keuangan hanya untuk pemilik." },
       { status: 403 }
     );
   }
@@ -85,9 +85,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canAccessFinance(user.role)) {
-    return NextResponse.json({ error: "Forbidden: owner access required." }, { status: 403 });
+    return NextResponse.json({ error: "Bagian ini hanya untuk pemilik." }, { status: 403 });
   }
 
   const body = await req.json();

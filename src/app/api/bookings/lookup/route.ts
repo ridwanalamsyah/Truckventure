@@ -7,7 +7,7 @@ const LOOKUP_LIMIT = 10;
 const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
-  const limit = rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
+  const limit = await rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   await expireOverdueHolds();
   const code = (req.nextUrl.searchParams.get("code") || "").trim().toUpperCase();
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const limit = rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
+  const limit = await rateLimit(`lookup:${clientIp(req)}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   try {
     const body = await req.json();
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     const reason = String(body.reason || "").trim().slice(0, 300);
 
     if (!code || last4.length !== 4 || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
-      return NextResponse.json({ error: "Data reschedule tidak lengkap." }, { status: 400 });
+      return NextResponse.json({ error: "Isi tanggal barunya dulu." }, { status: 400 });
     }
 
     const today = todayWib();
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ booking: updated });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Gagal mengajukan reschedule.";
+    const message = err instanceof Error ? err.message : "Permintaan gagal dikirim.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

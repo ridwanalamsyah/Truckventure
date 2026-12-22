@@ -13,9 +13,9 @@ export async function PATCH(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden: crew cannot edit packages, prices, or settings." }, { status: 403 });
+    return NextResponse.json({ error: "Akun kru tidak bisa mengubah harga atau pengaturan." }, { status: 403 });
   }
 
   const body = await req.json().catch(() => ({}));
@@ -103,7 +103,7 @@ async function handle(req: NextRequest) {
     if (!idOk(body.meta_pixel_id) || !idOk(body.tiktok_pixel_id) || !idOk(body.ga4_id)) {
       return NextResponse.json({ error: "ID tracking hanya boleh huruf, angka, dan tanda minus." }, { status: 400 });
     }
-    if (body.wa_admin_number !== undefined && !/^62\d{8,13}$/.test(String(body.wa_admin_number))) {
+    if (body.wa_admin_number && !/^62\d{8,13}$/.test(String(body.wa_admin_number))) {
       return NextResponse.json({ error: "Nomor WA admin harus format 62xxxxxxxxxx." }, { status: 400 });
     }
     if (body.meeting_point_maps_url && !/^https:\/\//.test(String(body.meeting_point_maps_url))) {

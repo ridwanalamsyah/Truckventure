@@ -17,20 +17,11 @@ export interface HeroMedia {
   alt_en: string;
 }
 
-export interface GalleryPhoto {
-  src: string; // e.g. "/media/gallery-01.jpg"
-  w: number;
-  h: number;
-  caption_id: string;
-  caption_en: string;
-}
-
 export const HERO_MEDIA: HeroMedia | null = null;
 
 /**
  * The one hero photo: a real frame from Truckventure's own camp footage (Reel cover in the
- * owner's Drive), cropped clear of the baked-in caption. Other sections stay photo-free
- * until the owner supplies proper trip photos.
+ * owner's Drive), cropped clear of the baked-in caption.
  */
 export interface ScenePhoto {
   lg: string;
@@ -43,8 +34,6 @@ export const HERO_PHOTO: ScenePhoto = {
   sm: "/media/photos/ridge-sm.jpg",
   portrait: "/media/photos/ridge-portrait.jpg",
 };
-
-export const GALLERY: GalleryPhoto[] = [];
 
 export const FLEET_IMAGES = {
   hilux: "/media/hilux_official.png",
@@ -79,4 +68,26 @@ export function optimized(src: string, widths: number[]): { src: string; srcSet:
     width,
     height,
   };
+}
+
+/** Frames from the owner's own trip photos, cropped clear of captions and people. */
+const TRIP_PHOTOS = {
+  "kebun-teh": [1080, 510],
+  sungai: [1080, 784],
+  curug: [1080, 766],
+  senja: [1080, 790],
+} as const;
+export type TripPhoto = keyof typeof TRIP_PHOTOS;
+
+export function tripPhoto(name: TripPhoto) {
+  const [width, height] = TRIP_PHOTOS[name];
+  const url = (w: number) => `/media/photos/${name}-${w}.webp`;
+  return { src: url(800), srcSet: [480, 800, 1080].map((w) => `${url(w)} ${w}w`).join(", "), width, height };
+}
+
+export function packagePhoto(packageId: string): TripPhoto {
+  if (packageId === "pkg-halfday") return "sungai";
+  if (packageId === "pkg-fullday") return "curug";
+  if (packageId === "pkg-2d1n") return "senja";
+  return "kebun-teh";
 }

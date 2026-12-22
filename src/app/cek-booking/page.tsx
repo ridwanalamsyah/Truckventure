@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Check, Download, FolderOpen, Plus } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { ProofUpload } from "@/components/booking/ProofUpload";
-import { CopyButton } from "@/components/booking/CopyButton";
+import { BankDetails } from "@/components/booking/BankDetails";
 import { GroupShare } from "@/components/booking/GroupShare";
 import { DatePicker, localDateStr } from "@/components/booking/DatePicker";
 import { addDaysStr, todayWib } from "@/lib/dates";
@@ -187,21 +187,25 @@ function CekBookingContent() {
                   data.package ? ` · ${localizeDuration(data.package.duration_label, locale)}` : ""
                 }`}
               />
-              <TicketField label={c.vehicle} value={data.vehicle ? `${data.vehicle.short_name} · ${data.vehicle.plate_number}` : "—"} />
+              <TicketField label={c.vehicle} value={data.vehicle ? [data.vehicle.short_name, data.vehicle.plate_number].filter(Boolean).join(" · ") : "—"} />
               <TicketField label={c.leadGuest} value={bk.customer_name} />
               <TicketField label={c.assignedCrew} value={data.crew ? data.crew.full_name : c.notAssignedYet} />
               <div>
                 <dt className="text-[13px] text-[var(--tv-ink-muted)]">{c.meetingPoint}</dt>
                 <dd className="mt-1">
-                  <a
-                    href={data.settings.meeting_point_maps_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="tv-link inline-flex items-center gap-1 text-[15px]"
-                  >
-                    {data.settings.meeting_point_name.split("·")[0].trim()}
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
+                  {data.settings.meeting_point_maps_url ? (
+                    <a
+                      href={data.settings.meeting_point_maps_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="tv-link inline-flex items-center gap-1 text-[15px]"
+                    >
+                      {data.settings.meeting_point_name}
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  ) : (
+                    <span className="text-[15px] text-[var(--tv-ink)]">{data.settings.meeting_point_name}</span>
+                  )}
                 </dd>
               </div>
             </dl>
@@ -251,39 +255,20 @@ function CekBookingContent() {
             </div>
           )}
 
+          {paying && bk.proof_rejected_reason && (
+            <div role="alert" className="mt-10 border-l-2 border-[var(--tv-danger)] pl-4 text-[15px] leading-relaxed text-[var(--tv-ink)]">
+              <p className="font-medium text-[var(--tv-danger)]">{c.proofRejected}</p>
+              <p className="mt-1">{bk.proof_rejected_reason}</p>
+              <p className="tv-meta mt-1">{c.proofRejectedHint}</p>
+            </div>
+          )}
+
           {/* ── Deposit, full payment or balance ─────────────── */}
           {paying && (
             <section className="mt-14">
               <h3 className="tv-h3 text-[var(--tv-ink)]">{bk.status === "dp_confirmed" ? c.payBalance : t.booking.transferTitle}</h3>
               {bk.status === "dp_confirmed" && <p className="tv-meta mt-1">{c.payBalanceNote}</p>}
-              <dl className="tv-dl mt-5 border-y border-[var(--tv-border)]">
-                <div>
-                  <dt>{t.booking.dueNow}</dt>
-                  <dd className="flex items-center gap-1">
-                    <span className="tv-num text-[20px] font-medium">{formatIDR(dueNow)}</span>
-                    <CopyButton value={String(dueNow)} message={t.booking.copiedAmount} label={t.booking.copy} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t.booking.bank}</dt>
-                  <dd>{data.settings.bank_name}</dd>
-                </div>
-                <div>
-                  <dt>{t.booking.accountNumber}</dt>
-                  <dd className="flex items-center gap-1">
-                    <span className="tv-num text-[17px] font-medium">{data.settings.bank_account_number}</span>
-                    <CopyButton
-                      value={data.settings.bank_account_number.replace(/\D/g, "")}
-                      message={t.booking.copied}
-                      label={t.booking.copy}
-                    />
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t.booking.accountHolder}</dt>
-                  <dd>{data.settings.bank_account_holder}</dd>
-                </div>
-              </dl>
+              <BankDetails amount={dueNow} settings={data.settings} />
               <div className="mt-6">
                 <ProofUpload
                   bookingCode={bk.booking_code}

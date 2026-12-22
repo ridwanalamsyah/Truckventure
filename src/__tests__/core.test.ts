@@ -20,6 +20,8 @@ import {
 } from "@/lib/auth";
 import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
 import { generateIcsCalendarFeed } from "@/lib/ics";
+import { refreshShippedContent } from "@/lib/content-refresh";
+import { createInitialSeed } from "@/lib/seed";
 
 let tmpDbPath = "";
 
@@ -400,5 +402,30 @@ describe("Phase 2 Scale-Up: Referral Commission, Gift Voucher & ICS Calendar Syn
     expect(ics).toContain("BEGIN:VEVENT");
     expect(ics).toContain("TV-2026-041");
     expect(ics).toContain("END:VCALENDAR");
+  });
+});
+
+describe("One-off refresh of shipped text", () => {
+  it("replaces old shipped values and keeps anything the owner edited", () => {
+    const state = createInitialSeed();
+    const hilux = state.vehicles.find((v) => v.id === "veh-hilux-01")!;
+    hilux.plate_number = "D 8412 TV";
+    state.site_settings.wa_admin_number = "6281220001100";
+    state.site_settings.bank_account_number = "777-082-1425";
+    const trip = state.packages.find((p) => p.id === "pkg-fullday")!;
+    trip.title_id = "Trip Buatan Owner";
+    trip.base_price_weekday = 900000;
+
+    refreshShippedContent(state);
+
+    expect(hilux.plate_number).toBe("");
+    expect(state.site_settings.wa_admin_number).toBe("");
+    expect(state.site_settings.bank_account_number).toBe("");
+    expect(trip.title_id).toBe("Trip Buatan Owner");
+    expect(trip.base_price_weekday).toBe(900000);
+
+    hilux.plate_number = "D 1 REAL";
+    refreshShippedContent(state);
+    expect(hilux.plate_number).toBe("D 1 REAL");
   });
 });

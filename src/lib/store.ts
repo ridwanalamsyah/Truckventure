@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { backend } from "./persistence";
+import { refreshShippedContent } from "./content-refresh";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
 import { phoneMatchesLast4, randomCode, randomToken } from "./security";
@@ -80,6 +81,11 @@ function ensureSecrets(state: DatabaseState): boolean {
     const crew = state.users_profiles?.find((u) => u.id === "usr-crew-01" && u.email === "crew@truckventure.id");
     if (crew && crew.role === "admin_cs") crew.role = "crew";
     done.push("crew-role");
+    changed = true;
+  }
+  if (!done.includes("plain-copy")) {
+    refreshShippedContent(state);
+    done.push("plain-copy");
     changed = true;
   }
   const tok = state.site_settings?.calendar_feed_token;
@@ -577,7 +583,7 @@ export async function attachPaymentProof(params: {
     if (booking.status === "paid" || booking.status === "completed") {
       throw new Error("Booking ini sudah lunas.");
     }
-    const waiting = state.payments.filter((p) => p.booking_id === booking.id && !p.verified_at).length;
+    const waiting = state.payments.filter((p) => p.booking_id === booking.id && !p.verified_at && !p.rejected_at).length;
     if (waiting >= 5) {
       throw new Error("Bukti transfer sudah kami terima. Hubungi admin kalau ada yang salah.");
     }
@@ -596,6 +602,7 @@ export async function attachPaymentProof(params: {
 
     booking.status = "waiting_verification";
     booking.hold_expires_at = null;
+    booking.proof_rejected_reason = null;
 
     return booking;
   });

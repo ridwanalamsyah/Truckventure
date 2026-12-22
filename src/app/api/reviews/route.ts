@@ -24,7 +24,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   if (storageMissing()) return storageMissingResponse();
-  const limit = rateLimit(`review:${clientIp(req)}`, 5, 60 * 60 * 1000);
+  const limit = await rateLimit(`review:${clientIp(req)}`, 5, 60 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const read = await readJsonBody(req);
   if (!read.ok) return read.res;
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       booking_code: code,
       author_name: parsed.data.author_name.trim(),
       author_city: parsed.data.author_city.trim(),
-      trip_title: parsed.data.trip_title?.trim() || matchedPkg?.title_id || "Private Overland 4x4",
+      trip_title: parsed.data.trip_title?.trim() || matchedPkg?.title_id || "Trip Truckventure",
       rating: parsed.data.rating,
       quote_id: parsed.data.quote_id.trim(),
       quote_en: parsed.data.quote_en?.trim() || parsed.data.quote_id.trim(),

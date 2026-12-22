@@ -1,6 +1,7 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { formatIDR, formatTripDate, getDict, localizeDuration } from "./i18n";
+import { formatWa } from "./phone";
 import { JAKARTA_REGULAR, JAKARTA_SEMIBOLD, LOGO_MARK } from "./pdf-assets";
 import type { Booking, BookingAddonItem, Locale, Package, SiteSettings, Vehicle } from "./types";
 
@@ -153,7 +154,7 @@ export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buff
   s.text(status, W - M - 8, 88.2, { size: 7.5, align: "right" });
 
   // Trip
-  s.text(en ? "Private 4x4 trip" : "Trip privat 4x4", M, 134, { size: 8, color: C.muted });
+  s.text(en ? "Your trip" : "Trip Anda", M, 134, { size: 8, color: C.muted });
   let y = s.paragraph(title, M, 163, INNER, 28, { size: 24, maxLines: 2 }) - 28 + 20;
   s.text(`${formatTripDate(booking.trip_date, locale)} · ${localizeDuration(pkg.duration_label, locale)}`, M, y, { size: 10, color: C.muted });
   y += 20;
@@ -164,13 +165,12 @@ export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buff
   const cells: [string, string][] = [
     [en ? "Lead guest" : "Pemesan", booking.customer_name],
     [en ? "Guests" : "Peserta", names.length > 1 ? `${guests}: ${names.join(", ")}` : guests],
-    [en ? "Vehicle" : "Mobil", `${vehicle.name} · ${vehicle.plate_number}`],
-    ["Driver / Guide", crewName || t.checkBooking.notAssignedYet],
-    ["Meeting point", settings.meeting_point_name],
-    [en ? "Coordinates" : "Koordinat", settings.meeting_point_coords],
-    ["WhatsApp", booking.customer_phone],
+    [en ? "Vehicle" : "Mobil", [vehicle.name, vehicle.plate_number].filter(Boolean).join(" · ")],
+    ["Driver", crewName || t.checkBooking.notAssignedYet],
+    [en ? "Meeting point" : "Titik kumpul", settings.meeting_point_name],
+    ["WhatsApp", formatWa(booking.customer_phone)],
     [en ? "Emergency contact" : "Kontak darurat", booking.emergency_contact],
-    [en ? "Safety waiver" : "Persetujuan keselamatan", `${en ? "Signed" : "Ditandatangani"} ${booking.waiver_signed_at.slice(0, 10)}`],
+    [en ? "Safety waiver" : "Persetujuan keselamatan", `${en ? "Signed" : "Ditandatangani"} ${formatTripDate(booking.waiver_signed_at.slice(0, 10), locale, { short: true })}`],
   ];
   if (booking.dietary_notes) cells.push([en ? "Notes" : "Catatan", booking.dietary_notes]);
   const col = INNER / 3;
@@ -190,7 +190,7 @@ export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buff
   y += 28;
 
   // Price breakdown
-  s.text(en ? "Invoice" : "Rincian biaya", M, y, { size: 9, font: bold });
+  s.text(en ? "Price details" : "Rincian biaya", M, y, { size: 9, font: bold });
   y += 8;
   const rows: [string, string][] = [
     [`${title} · ${guests}`, formatIDR(booking.subtotal - addonsSum)],
@@ -223,9 +223,11 @@ export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buff
 
   const bx = M + INNER * 0.6;
   const bw = INNER * 0.4;
-  const account = wrap(`${settings.bank_name} ${settings.bank_account_number} · ${settings.bank_account_holder}`, regular, 7.5, bw - 24, 3);
+  const account = remaining > 0 && settings.bank_account_number
+    ? wrap(`${settings.bank_name} ${settings.bank_account_number} · ${settings.bank_account_holder}`, regular, 7.5, bw - 24, 3)
+    : [];
   s.box(bx, y - 10, bw, 66 + account.length * 11, 6, { fill: C.warm });
-  s.text(en ? "Verified paid" : "Sudah dibayar", bx + 12, y + 8, { color: C.muted });
+  s.text(en ? "Received" : "Sudah diterima", bx + 12, y + 8, { color: C.muted });
   s.text(formatIDR(booking.paid_amount), bx + bw - 12, y + 8, { align: "right" });
   s.rule(y + 17, bx + 12, bx + bw - 12);
   s.text(en ? "Balance due" : "Sisa pelunasan", bx + 12, y + 32, { color: C.muted });
@@ -235,7 +237,7 @@ export async function renderEticketPdfBuffer(data: EticketPdfData): Promise<Buff
   // Footer
   s.rule(H - 42);
   s.text("Truckventure Overland Bandung", M, H - 28, { size: 7.5, color: C.faint });
-  s.text(`WA +${settings.wa_admin_number}`, W - M, H - 28, { size: 7.5, color: C.faint, align: "right" });
+  if (settings.wa_admin_number) s.text(`WhatsApp ${formatWa(settings.wa_admin_number)}`, W - M, H - 28, { size: 7.5, color: C.faint, align: "right" });
 
   return Buffer.from(await doc.save());
 }

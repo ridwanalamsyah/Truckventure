@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "./LocaleProvider";
+import { fmt } from "@/lib/i18n";
+import { shortIDR } from "@/lib/pricing";
 
 /**
  * Mobile-only booking bar. Appears once the hero CTA has scrolled away and hides again
  * near the footer so it never covers the last content or footer links.
  */
-export function StickyMobileBar() {
-  const { t } = useLocale();
+export function StickyMobileBar({ fromPrice }: { fromPrice: number | null }) {
+  const { locale, t } = useLocale();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -37,8 +39,12 @@ export function StickyMobileBar() {
     >
       <div className="tv-container flex items-center justify-between gap-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         <div className="leading-tight">
-          <p className="text-[15px] font-medium text-[var(--tv-ink)]">{t.stickyBar.from}</p>
-          <p className="text-[12px] text-[var(--tv-ink-muted)]">{t.stickyBar.fromSub}</p>
+          {fromPrice !== null && (
+            <>
+              <p className="text-[15px] font-medium text-[var(--tv-ink)]">{fmt(t.stickyBar.from, { x: shortIDR(fromPrice, locale) })}</p>
+              <p className="text-[12px] text-[var(--tv-ink-muted)]">{t.stickyBar.fromSub}</p>
+            </>
+          )}
         </div>
         <Link href="/booking" tabIndex={visible ? 0 : -1} className="tv-btn tv-btn-primary tv-btn-sm">
           {t.stickyBar.cta}

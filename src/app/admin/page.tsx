@@ -25,20 +25,20 @@ import { GrowthTab } from "@/components/admin/GrowthTab";
 import { FinanceTab } from "@/components/admin/FinanceTab";
 import { AccountPanel } from "@/components/admin/AccountPanel";
 import { formatIDR } from "@/lib/i18n";
-import type { UserRole } from "@/lib/types";
+import type { SiteSettings, UserRole } from "@/lib/types";
 
 type AdminTab = "bookings" | "checklists" | "fleet" | "cms" | "growth" | "finance";
 
 const TABS: { id: AdminTab; label: string; short: string; icon: LucideIcon; roles: UserRole[] }[] = [
-  { id: "bookings", label: "Booking & verifikasi", short: "Booking", icon: Inbox, roles: ["owner", "admin_cs"] },
-  { id: "checklists", label: "Jadwal & checklist trip", short: "Jadwal", icon: ClipboardCheck, roles: ["owner", "admin_cs", "crew"] },
-  { id: "fleet", label: "Armada & block date", short: "Armada", icon: Truck, roles: ["owner", "admin_cs"] },
-  { id: "growth", label: "Referral, voucher & ulasan", short: "Growth", icon: Megaphone, roles: ["owner", "admin_cs"] },
-  { id: "cms", label: "Konten & pengaturan", short: "CMS", icon: Settings2, roles: ["owner", "admin_cs"] },
-  { id: "finance", label: "Keuangan & audit", short: "Keuangan", icon: Wallet, roles: ["owner"] },
+  { id: "bookings", label: "Booking", short: "Booking", icon: Inbox, roles: ["owner", "admin_cs"] },
+  { id: "checklists", label: "Jadwal trip", short: "Jadwal", icon: ClipboardCheck, roles: ["owner", "admin_cs", "crew"] },
+  { id: "fleet", label: "Armada", short: "Armada", icon: Truck, roles: ["owner", "admin_cs"] },
+  { id: "growth", label: "Promosi & ulasan", short: "Promosi", icon: Megaphone, roles: ["owner", "admin_cs"] },
+  { id: "cms", label: "Harga & pengaturan", short: "Setelan", icon: Settings2, roles: ["owner", "admin_cs"] },
+  { id: "finance", label: "Keuangan", short: "Keuangan", icon: Wallet, roles: ["owner"] },
 ];
 
-const ROLE_LABEL: Record<UserRole, string> = { owner: "Owner", admin_cs: "Admin", crew: "Admin" };
+const ROLE_LABEL: Record<UserRole, string> = { owner: "Pemilik", admin_cs: "Admin", crew: "Kru" };
 
 export default function AdminPage() {
   const { loading, data, toast, actions } = useAdmin();
@@ -238,6 +238,7 @@ function Shell({ data, actions, toast }: { data: OverviewData; actions: AdminAct
               </button>
             </div>
           )}
+          {role === "owner" && data.settings && !account && tab !== "cms" && <SetupNotice settings={data.settings} onOpen={() => select("cms")} />}
           {account ? (
             <AccountPanel data={data} actions={actions} />
           ) : (
@@ -328,5 +329,23 @@ function Overview({ data }: { data: OverviewData }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Guests cannot pay or reach the team until these are filled in. */
+function SetupNotice({ settings, onOpen }: { settings: SiteSettings; onOpen: () => void }) {
+  const missing = [
+    !settings.bank_account_number && "nomor rekening",
+    !settings.wa_admin_number && "nomor WhatsApp admin",
+    !settings.meeting_point_maps_url && "link Google Maps titik kumpul",
+  ].filter(Boolean);
+  if (!missing.length) return null;
+  return (
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-[var(--tv-radius)] bg-[#F6E9DF] px-4 py-3">
+      <p className="text-[14px] text-[var(--tv-ink)]">Belum diisi: {missing.join(", ")}.</p>
+      <button type="button" onClick={onOpen} className="tv-btn tv-btn-primary tv-btn-sm">
+        Isi sekarang
+      </button>
+    </div>
   );
 }

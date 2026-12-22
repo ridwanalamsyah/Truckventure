@@ -245,7 +245,7 @@ function Leads({ data, actions }: { data: OverviewData; actions: AdminActions })
             <li key={c.id} className="border-t border-[var(--tv-border)] py-4 first:border-t-0 first:pt-0">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-[15px] font-medium text-[var(--tv-ink)]">
-                  {c.company_name} <span className="tv-num font-normal text-[var(--tv-ink-muted)]">· {c.estimated_pax} org</span>
+                  {c.company_name} <span className="tv-num font-normal text-[var(--tv-ink-muted)]">· {c.estimated_pax} orang</span>
                 </p>
                 <span className="tv-chip" data-tone={c.status === "confirmed" ? "ok" : c.status === "new" ? "warn" : undefined}>
                   {c.status}
@@ -258,7 +258,7 @@ function Leads({ data, actions }: { data: OverviewData; actions: AdminActions })
               {c.notes && <p className="mt-1 text-[14px] text-[var(--tv-ink)]">{c.notes}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 <a
-                  href={buildWaLink(c.phone, `Halo Kak ${c.contact_name} (${c.company_name}), terima kasih sudah menghubungi TRUCKVENTURE untuk rencana outing ${c.estimated_pax} pax. Ini estimasi paket multi-unit kami...`)}
+                  href={buildWaLink(c.phone, `Halo Kak ${c.contact_name}, terima kasih sudah menghubungi Truckventure untuk rencana trip ${c.company_name}, ${c.estimated_pax} orang. Boleh tahu tanggal dan kegiatan yang diinginkan?`)}
                   target="_blank"
                   rel="noreferrer"
                   className={`${smallBtn} bg-[var(--tv-olive)] text-white`}
@@ -292,7 +292,7 @@ function Leads({ data, actions }: { data: OverviewData; actions: AdminActions })
               </div>
               <div className="flex gap-2">
                 <a
-                  href={buildWaLink(w.customer_phone, `Halo Kak ${w.customer_name}! Kabar baik, slot armada TRUCKVENTURE untuk tanggal ${w.desired_date} baru saja terbuka. Mau langsung kami kunci?`)}
+                  href={buildWaLink(w.customer_phone, `Halo Kak ${w.customer_name}, mobil untuk ${formatTripDate(w.desired_date, "id")} sekarang kosong lagi. Masih mau berangkat di tanggal itu?`)}
                   target="_blank"
                   rel="noreferrer"
                   className={`${smallBtn} bg-[var(--tv-olive)] text-white`}

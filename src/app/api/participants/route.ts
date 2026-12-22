@@ -51,7 +51,7 @@ function summary(state: DatabaseState, b: Booking) {
 }
 
 export async function GET(req: NextRequest) {
-  const limit = rateLimit(`ppl-get:${clientIp(req)}`, 60, 10 * 60 * 1000);
+  const limit = await rateLimit(`ppl-get:${clientIp(req)}`, 60, 10 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   await expireOverdueHolds();
   const token = (req.nextUrl.searchParams.get("token") || "").trim();
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const limit = rateLimit(`ppl-add:${clientIp(req)}`, 15, 10 * 60 * 1000);
+  const limit = await rateLimit(`ppl-add:${clientIp(req)}`, 15, 10 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
 
   const body = await req.json().catch(() => ({}));

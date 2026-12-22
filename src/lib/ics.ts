@@ -1,3 +1,4 @@
+import { getDict } from "./i18n";
 import { packageDays } from "./dates";
 import type { Booking, Package, SiteSettings, Vehicle } from "./types";
 
@@ -53,15 +54,15 @@ export function generateIcsCalendarFeed(params: {
     const dtStart = toIcsDate(b.trip_date);
     const dtEnd = addDaysIcs(b.trip_date, packageDays(pkg));
 
-    const summary = `[${veh?.short_name || "4x4"}] ${b.booking_code} — ${b.customer_name} (${b.pax_count} pax)`;
+    const summary = `[${veh?.short_name || "4x4"}] ${b.booking_code} — ${b.customer_name} (${b.pax_count} orang)`;
     const description = [
       `Paket: ${pkg?.title_id || b.package_id}`,
-      `Armada: ${veh?.name || b.vehicle_id} (${veh?.plate_number || ""})`,
-      `Status: ${b.status.toUpperCase()}`,
+      `Mobil: ${veh?.name || b.vehicle_id}${veh?.plate_number ? ` (${veh.plate_number})` : ""}`,
+      `Status: ${getDict("id").statusLabels[b.status]}`,
       `WA Tamu: ${b.customer_phone}`,
       `Kontak Darurat: ${b.emergency_contact}`,
       b.dietary_notes ? `Catatan Makanan: ${b.dietary_notes}` : "",
-      `Maps: ${settings.meeting_point_maps_url}`,
+      settings.meeting_point_maps_url ? `Maps: ${settings.meeting_point_maps_url}` : "",
     ]
       .filter(Boolean)
       .join("\n");

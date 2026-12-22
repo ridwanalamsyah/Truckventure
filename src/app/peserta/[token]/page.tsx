@@ -141,6 +141,7 @@ export default function ParticipantPage({ params }: { params: Promise<{ token: s
         <div className="flex items-start justify-between gap-6 py-3">
           <dt className="text-[var(--tv-ink-muted)]">{c.meet}</dt>
           <dd className="text-right">
+            {data.meeting_point_maps_url ? (
             <a
               href={data.meeting_point_maps_url}
               target="_blank"
@@ -149,6 +150,9 @@ export default function ParticipantPage({ params }: { params: Promise<{ token: s
             >
               <MapPin className="h-4 w-4 shrink-0" /> {data.meeting_point}
             </a>
+            ) : (
+              <span className="inline-flex min-h-[44px] items-center">{data.meeting_point}</span>
+            )}
           </dd>
         </div>
       </dl>

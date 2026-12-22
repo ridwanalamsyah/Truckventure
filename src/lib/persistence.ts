@@ -38,11 +38,13 @@ function supabaseEnv() {
 interface StoreStub {
   load(): Promise<{ json: string | null; version: number }>;
   save(json: string, version: number): Promise<boolean>;
+  hit(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;
+  clearHits(key: string): Promise<void>;
   putProof(name: string, mime: string, data: ArrayBuffer): Promise<void>;
   getProof(name: string): Promise<{ mime: string; data: ArrayBuffer } | null>;
 }
 
-function cloudflareStore(): StoreStub | null {
+export function cloudflareStore(): StoreStub | null {
   if (process.env.EPHEMERAL_DISK !== "1") return null;
   try {
     const env = getCloudflareContext().env as { TV_STORE?: { idFromName(n: string): unknown; get(id: unknown, o?: unknown): StoreStub } };

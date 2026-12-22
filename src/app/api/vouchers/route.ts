@@ -16,7 +16,7 @@ const CreateVoucherSchema = z.object({
 
 export async function GET(req: NextRequest) {
   // Codes are random, but keep guessing slow anyway
-  const limit = rateLimit(`voucher-check:${clientIp(req)}`, 20, 10 * 60 * 1000);
+  const limit = await rateLimit(`voucher-check:${clientIp(req)}`, 20, 10 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const code = req.nextUrl.searchParams.get("code");
   if (!code) {
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (storageMissing()) return storageMissingResponse();
-  const limit = rateLimit(`voucher-new:${clientIp(req)}`, 5, 30 * 60 * 1000);
+  const limit = await rateLimit(`voucher-new:${clientIp(req)}`, 5, 30 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const read = await readJsonBody(req);
   if (!read.ok) return read.res;

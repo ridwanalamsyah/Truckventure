@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { login } from "./helpers";
 
 /**
  * Smoke test: every public page opens without errors, has one main heading, no broken
@@ -10,6 +11,7 @@ const PAGES = [
   "/paket",
   "/armada",
   "/faq",
+  "/syarat-ketentuan",
   "/booking",
   "/cek-booking",
   "/corporate",
@@ -107,7 +109,10 @@ test("switching to English translates the page and sticks", async ({ page }) => 
   await page.context().clearCookies();
 });
 
-test("WhatsApp links point at the number set in the admin panel", async ({ page }) => {
+test("WhatsApp links point at the number set in the admin panel", async ({ page, request }) => {
+  const cookie = await login(request, "owner");
+  const saved = await request.patch("/api/admin/cms", { headers: { cookie }, data: { type: "settings", wa_admin_number: "6281200000000" } });
+  expect(saved.ok()).toBeTruthy();
   await page.goto("/faq");
   const links = await page.evaluate(() =>
     Array.from(document.querySelectorAll("a[href*='wa.me']")).map((a) => a.getAttribute("href") || "")

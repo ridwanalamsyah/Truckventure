@@ -5,7 +5,7 @@ import { readLocalProof, readStoredProof, signedProofUrl } from "@/lib/persisten
 /** Staff only: a receipt from private storage. */
 export async function GET(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   const ref = req.nextUrl.searchParams.get("ref") || "";
   const local = readLocalProof(ref);
   if (local) {

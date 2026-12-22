@@ -16,7 +16,7 @@ export function fromPrice(pkg: Pick<Package, "base_price_weekday" | "base_price_
 }
 
 export function unitSuffix(pkg: Pick<Package, "price_unit">, locale: Locale): string {
-  if (priceUnitOf(pkg) === "group") return locale === "en" ? "/ group" : "/ grup";
+  if (priceUnitOf(pkg) === "group") return locale === "en" ? "/ group" : "/ rombongan";
   return locale === "en" ? "/ guest" : "/ orang";
 }
 

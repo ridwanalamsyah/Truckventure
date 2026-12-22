@@ -214,20 +214,6 @@ svg {
     font-weight: 500;
     color: var(--tv-ink);
   }
-  .tv-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--tv-ink-muted);
-  }
-  .tv-eyebrow::before {
-    content: "";
-    width: 18px;
-    height: 1px;
-    background: var(--tv-terracotta);
-  }
   .tv-num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" on;
@@ -642,9 +628,7 @@ img[src*="hilux_official"] {
   animation: tv-drive-in 1100ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
-/* ── Scroll reveal ─────────────────────────────────────── */
-/* On screen at load: fades up straight from the server HTML, no waiting for JS.
-   Below the fold: Reveal marks it data-wait="true" and lifts it in on scroll. */
+/* ── Page-open reveal ──────────────────────────────────── */
 .tv-reveal {
   animation: tv-rise 550ms var(--tv-ease) both;
   animation-delay: var(--tv-reveal-delay, 0ms);
@@ -655,20 +639,8 @@ img[src*="hilux_official"] {
     transform: translateY(18px);
   }
 }
-.tv-reveal[data-wait] {
-  animation: none;
-  transition:
-    opacity 450ms var(--tv-ease),
-    transform 450ms var(--tv-ease);
-  transition-delay: var(--tv-reveal-delay, 0ms);
-}
-.tv-reveal[data-wait="true"] {
-  opacity: 0;
-  transform: translateY(18px);
-}
 @media (prefers-reduced-motion: reduce) {
-  .tv-reveal,
-  .tv-reveal[data-wait="true"] {
+  .tv-reveal {
     animation: none;
     opacity: 1;
     transform: none;

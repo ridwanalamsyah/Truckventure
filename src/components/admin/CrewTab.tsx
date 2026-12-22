@@ -29,7 +29,7 @@ export function CrewTab({ data, actions }: { data: OverviewData; actions: AdminA
 
   return (
     <div>
-      <PanelHeader title="Jadwal & checklist trip" sub="Centang sebelum unit jalan. Tersimpan otomatis." />
+      <PanelHeader title="Jadwal trip" sub="Centang sebelum mobil jalan. Tersimpan otomatis." />
 
       <div className="mt-6">
         <Segmented
@@ -105,7 +105,7 @@ function TripCard({ bookingId, data, actions }: { bookingId: string; data: Overv
           {b.booking_code} · {formatTripDate(b.trip_date, "id")}
         </p>
         <h3 className="mt-1 text-[22px] font-medium leading-tight tracking-[-0.02em] text-[var(--tv-ink)]">
-          {b.customer_name} · {b.pax_count} org
+          {b.customer_name} · {b.pax_count} orang
         </h3>
         <p className="mt-1 text-[14px] text-[var(--tv-ink-muted)]">
           {pkg?.title_id} · {veh?.short_name}
@@ -126,14 +126,14 @@ function TripCard({ bookingId, data, actions }: { bookingId: string; data: Overv
         >
           <Phone className="h-4 w-4" /> Telepon tamu
         </a>
-        {data.meeting_point ? (
+        {data.meeting_point?.maps_url ? (
           <a
             href={data.meeting_point.maps_url}
             target="_blank"
             rel="noreferrer"
             className="flex min-h-[56px] items-center justify-center gap-2 border-l border-[var(--tv-border)] text-[15px] font-medium text-[var(--tv-ink)] active:bg-[var(--tv-canvas)]"
           >
-            <MapPin className="h-4 w-4" /> Meeting point
+            <MapPin className="h-4 w-4" /> Titik kumpul
           </a>
         ) : (
           <span className="border-l border-[var(--tv-border)]" />
@@ -158,7 +158,7 @@ function TripCard({ bookingId, data, actions }: { bookingId: string; data: Overv
               rel="noreferrer"
               className={`${smallBtn} bg-[var(--tv-ink)] text-[var(--tv-canvas)]`}
             >
-              <Send className="h-4 w-4" /> Kirim Trip Pack H-1
+              <Send className="h-4 w-4" /> Kirim info H-1
             </a>
           )}
           <a

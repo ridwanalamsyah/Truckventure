@@ -5,9 +5,9 @@ import { mutateDb } from "@/lib/store";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   const body = await req.json();
@@ -102,9 +102,9 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   const body = await req.json();

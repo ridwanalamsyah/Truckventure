@@ -5,9 +5,9 @@ import { mutateDb } from "@/lib/store";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   const body = await req.json();
@@ -50,9 +50,9 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   const id = req.nextUrl.searchParams.get("id");
@@ -77,20 +77,30 @@ export async function DELETE(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canManageBookingsAndCms(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Akun ini tidak punya akses ke bagian ini." }, { status: 403 });
   }
 
   const body = await req.json();
   const vehicleId = String(body.vehicle_id || "");
 
+  try {
   const vehicle = await mutateDb(
     (state) => {
       const v = state.vehicles.find((item) => item.id === vehicleId);
       if (!v) throw new Error("Armada tidak ditemukan.");
       if (body.last_km !== undefined) v.last_km = Number(body.last_km);
       if (body.next_service_date) v.next_service_date = String(body.next_service_date);
+      if (body.plate_number !== undefined) v.plate_number = String(body.plate_number).trim().toUpperCase().slice(0, 12);
+      if (body.capacity !== undefined) {
+        const seats = Math.round(Number(body.capacity));
+        if (!(seats >= 1 && seats <= 6)) throw new Error("Jumlah tamu harus 1 sampai 6.");
+        v.capacity = seats;
+        // A trip can never offer more seats than the biggest car has
+        const most = Math.max(...state.vehicles.map((x) => x.capacity));
+        for (const p of state.packages) p.max_pax = most;
+      }
       if (body.status && ["available", "maintenance", "inactive"].includes(body.status)) {
         v.status = body.status;
       }
@@ -107,4 +117,7 @@ export async function PATCH(req: NextRequest) {
   );
 
   return NextResponse.json({ vehicle });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Gagal menyimpan." }, { status: 400 });
+  }
 }

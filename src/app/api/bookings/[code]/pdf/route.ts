@@ -15,7 +15,7 @@ export async function GET(
   // Staff skip the limit; everyone else is limited before we say whether a code exists
   const staff = await getCurrentAdminUser();
   if (!staff) {
-    const limit = rateLimit(`pdf:${clientIp(req)}`, 20, 10 * 60 * 1000);
+    const limit = await rateLimit(`pdf:${clientIp(req)}`, 20, 10 * 60 * 1000);
     if (!limit.ok) return tooMany(limit.retryAfterSec);
   }
   await expireOverdueHolds();

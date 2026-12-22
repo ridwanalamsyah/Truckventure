@@ -33,7 +33,7 @@ const FIELD_ERRORS: Record<string, string> = {
 export async function POST(req: NextRequest) {
   if (storageMissing()) return storageMissingResponse();
   // Every booking holds a vehicle for 2 hours, so cap how many holds one address can open
-  const limit = rateLimit(`book:${clientIp(req)}`, 6, 30 * 60 * 1000);
+  const limit = await rateLimit(`book:${clientIp(req)}`, 6, 30 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   try {
     const body = await req.json();

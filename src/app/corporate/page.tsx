@@ -44,17 +44,16 @@ export default function CorporatePage() {
     }
   }
 
-  const units = Math.max(1, Math.ceil(Number(form.estimated_pax || 0) / 6));
   const points = en
     ? [
-        ["Multi-vehicle convoy", "Hilux and Jimny running together, one lead crew per vehicle."],
-        ["Company invoicing", "Formal invoice and tax details for finance teams."],
-        ["Tailored itinerary", "Team activity, drone video, hotel pick-up. Tell us what you need."],
+        ["Several vehicles, one trip", "Each vehicle has its own driver, and the crew stays in contact by radio."],
+        ["Company invoice", "Give us your company details and we prepare the invoice."],
+        ["Planned around your event", "Outing, photo shoot or community trip: write what you need in the notes."],
       ]
     : [
-        ["Konvoi multi-unit", "Hilux dan Jimny jalan bareng, satu kru utama tiap unit."],
-        ["Invoice perusahaan", "Invoice resmi dan data pajak untuk tim finance."],
-        ["Itinerary khusus", "Aktivitas tim, video drone, jemput di hotel. Ceritakan saja kebutuhannya."],
+        ["Beberapa mobil, satu trip", "Tiap mobil ada drivernya, dan kru saling terhubung lewat radio."],
+        ["Invoice perusahaan", "Kirim data perusahaannya, invoice kami siapkan."],
+        ["Acara mengikuti kebutuhan", "Outing kantor, pemotretan, atau trip komunitas, tulis kebutuhannya di catatan."],
       ];
 
   return (
@@ -102,9 +101,6 @@ export default function CorporatePage() {
               <label>
                 <span className="tv-label">{c.estimatedPax} *</span>
                 <input required type="number" min={2} max={200} inputMode="numeric" className="tv-input tv-num" value={form.estimated_pax} onChange={set("estimated_pax")} />
-                <span className="tv-meta mt-2 block">
-                  {en ? `≈ ${units} vehicle${units > 1 ? "s" : ""}` : `≈ ${units} unit kendaraan`}
-                </span>
               </label>
               <label>
                 <span className="tv-label">{c.preferredDate}</span>

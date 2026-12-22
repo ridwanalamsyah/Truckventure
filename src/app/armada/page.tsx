@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMeta(
   "/armada",
-  "Armada & keselamatan",
-  "White Toyota Hilux Double Cab dan Petrol-Blue Suzuki Jimny milik sendiri, dirawat dan dicek sebelum setiap trip, dengan driver berpengalaman."
+  "Armada",
+  "Toyota Hilux dan Suzuki Jimny 4x4 yang dipakai trip Truckventure, kapasitasnya, dan apa saja yang dicek sebelum berangkat."
 );
 
 export default async function Page() {

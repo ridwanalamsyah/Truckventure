@@ -4,8 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "./LocaleProvider";
-import { formatWa, useContact } from "./ContactProvider";
-import { buildWaLink } from "@/lib/whatsapp";
+import { useContact, WaLink } from "./ContactProvider";
+import { formatWa } from "@/lib/phone";
 import { HighlandScene } from "./footer/HighlandScene";
 import { optimized } from "@/lib/media";
 
@@ -22,7 +22,7 @@ export function SiteFooter() {
     { href: "/faq", label: t.nav.faq },
     { href: "/cek-booking", label: t.nav.checkBooking },
     { href: "/voucher", label: t.nav.voucher },
-    { href: "/corporate", label: "Corporate" },
+    { href: "/corporate", label: t.nav.corporate },
   ];
 
   return (
@@ -42,7 +42,6 @@ export function SiteFooter() {
               <p className="tv-body mt-5 max-w-[38ch] text-[14px]">
                 {t.footer.about}
               </p>
-              
             </div>
 
             <FooterCol title={t.footer.explore} items={links} />
@@ -51,19 +50,14 @@ export function SiteFooter() {
               <p className="tv-label">{t.footer.contact}</p>
               <ul className="mt-4 space-y-1 text-[14px] text-[var(--tv-ink-muted)]">
                 <li>
-                  <a
-                    href={buildWaLink(
-                      contact.wa,
-                      locale === "en"
+                  <WaLink
+                    text={locale === "en"
                         ? "Hi Truckventure, I'd like to ask about a 4x4 trip."
-                        : "Halo Truckventure, saya mau tanya jadwal trip 4x4.",
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
+                        : "Halo Truckventure, saya mau tanya jadwal trip 4x4."}
                     className="inline-flex min-h-[44px] items-center hover:text-[var(--tv-ink)]"
                   >
                     {t.footer.waChat} · {formatWa(contact.wa)}
-                  </a>
+                  </WaLink>
                 </li>
                 <li className="pt-1 leading-relaxed">
                   {contact.mapsUrl ? (
@@ -86,7 +80,9 @@ export function SiteFooter() {
             © {new Date().getFullYear()} {t.footer.rights}
           </span>
           <span className="flex items-center gap-3 opacity-80">
-            <span>Beyond the Paved.</span>
+            <Link href="/syarat-ketentuan" className="-my-2 inline-flex min-h-[44px] items-center underline underline-offset-4">
+              {t.footer.terms}
+            </Link>
           </span>
         </div>
       </div>

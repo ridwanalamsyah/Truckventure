@@ -15,9 +15,9 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
 
   return (
     <div className="space-y-8">
-      <PanelHeader title="Konten, promo & pengaturan" />
+      <PanelHeader title="Harga & pengaturan" />
 
-      <Block title="Harga paket" sub="Harga per orang (dikali jumlah peserta) atau harga flat per grup. Tersimpan otomatis saat kolom ditinggalkan.">
+      <Block title="Harga paket" sub="Tersimpan otomatis saat kolom ditinggalkan.">
         <ul>
           {data.packages.map((pkg, i) => (
             <li
@@ -33,7 +33,7 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
                     className={inputCls}
                   >
                     <option value="pax">Per orang</option>
-                    <option value="group">Per grup (flat)</option>
+                    <option value="group">Per rombongan</option>
                   </select>
                 </Field>
                 <Field label="Weekday (Rp)">
@@ -107,7 +107,7 @@ export function CmsTab({ data, actions }: { data: OverviewData; actions: AdminAc
         </Block>
 
         {settings && data.user.role === "owner" && (
-          <Block title="Rekening, kontak & tracking">
+          <Block title="Rekening, kontak & statistik">
             <form
               onSubmit={(e) => {
                 e.preventDefault();

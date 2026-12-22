@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ip } from "./helpers";
+import { ip, login } from "./helpers";
 
 /**
  * The guest's whole journey on a phone: pick a trip, a date and a car, fill in details,
@@ -18,7 +18,7 @@ test("book a trip, pay by transfer and find it again", async ({ page }, testInfo
   await page.goto("/booking");
 
   // Step 1: trip and group size
-  await page.getByRole("radio", { name: /Full-Day/ }).click();
+  await page.getByRole("radio", { name: /Curug Seharian/ }).click();
   await page.getByRole("button", { name: "Kurangi peserta" }).click();
   await page.getByRole("button", { name: "Kurangi peserta" }).click();
   await expect(page.locator("output")).toHaveText("2");
@@ -60,12 +60,12 @@ test("book a trip, pay by transfer and find it again", async ({ page }, testInfo
   await page.getByLabel(/4 digit/).fill("7777");
   await page.getByRole("button", { name: "Cek", exact: true }).click();
   await expect(page.getByText(code!).first()).toBeVisible();
-  await expect(page.getByText(/Menunggu Verifikasi/i).first()).toBeVisible();
+  await expect(page.getByText(/Bukti sedang dicek/i).first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("step 3 opens without error bubbles, and a refresh keeps the transfer details", async ({ page }) => {
+test("step 3 opens without error bubbles, and a refresh keeps the transfer details", async ({ page, request }) => {
   await page.setExtraHTTPHeaders(ip());
   await page.goto("/booking?pkg=half-day-offroad");
   await page.getByRole("button", { name: /Lanjut/ }).click();
@@ -86,8 +86,13 @@ test("step 3 opens without error bubbles, and a refresh keeps the transfer detai
   await page.getByRole("button", { name: "Tahan jadwal" }).click();
   await expect(page.getByText("Jadwal ditahan").first()).toBeVisible();
   await expect(page).toHaveURL(/cek-booking\?code=TV-/);
+  // Without an account in the panel the guest is told to wait for it, never shown an empty field
+  await expect(page.getByText(/Nomor rekening kami kirim lewat WhatsApp/)).toBeVisible();
+  const cookie = await login(request, "owner");
+  const bank = { bank_name: "Bank Uji", bank_account_number: "1234567890", bank_account_holder: "PT Uji" };
+  expect((await request.patch("/api/admin/cms", { headers: { cookie }, data: { type: "settings", ...bank } })).ok()).toBeTruthy();
   await page.reload();
-  await expect(page.getByText("No. rekening")).toBeVisible();
+  await expect(page.getByText("1234567890")).toBeVisible();
   await expect(page.getByText("Transfer sekarang")).toBeVisible();
 });
 

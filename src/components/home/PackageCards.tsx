@@ -4,8 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
-import { fmt, localizeDuration, localizeElevation } from "@/lib/i18n";
-import { fromPrice, priceUnitOf, shortIDR, unitSuffix } from "@/lib/pricing";
+import { fmt, localizeDuration } from "@/lib/i18n";
+import { fromPrice, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
 
 /** Package cards: a swipe rail on phones, a grid on larger screens. Details open in a sheet. */
@@ -36,9 +36,7 @@ export function PackageCards({ packages }: { packages: Package[] }) {
             <li key={pkg.id} className="w-[80%] max-w-[320px] md:w-auto md:max-w-none">
               <article className="flex h-full min-h-[240px] flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
                 <div className="flex flex-1 flex-col p-5">
-                  {badge && !/^(mulai|from)/i.test(badge) && (
-                    <span className="tv-chip mb-4 self-start">{badge}</span>
-                  )}
+                  {badge && <span className="tv-chip mb-4 self-start">{badge}</span>}
                   <h3 className="text-[17px] font-medium leading-snug tracking-[-0.01em] text-[var(--tv-ink)]">{title}</h3>
                   <p className="tv-meta mt-1">
                     {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}
@@ -117,9 +115,11 @@ export function PackageCards({ packages }: { packages: Package[] }) {
 
               <dl className="mt-5 grid grid-cols-2 gap-3">
                 {[
-                  [ps.weekday, sheet.base_price_weekday],
+                  [sheet.base_price_weekend === sheet.base_price_weekday ? (locale === "en" ? "Price" : "Harga") : ps.weekday, sheet.base_price_weekday],
                   ["Weekend", sheet.base_price_weekend],
-                ].map(([k, v]) => (
+                ]
+                  .filter(([, v], i) => i === 0 || v !== sheet.base_price_weekday)
+                  .map(([k, v]) => (
                   <div key={k as string} className="rounded-[10px] bg-[var(--tv-surface-warm)] px-3 py-2.5">
                     <dt className="text-[12px] text-[var(--tv-ink-muted)]">{k}</dt>
                     <dd className="tv-num mt-0.5 text-[16px] font-medium">
@@ -129,12 +129,6 @@ export function PackageCards({ packages }: { packages: Package[] }) {
                   </div>
                 ))}
               </dl>
-
-              {priceUnitOf(sheet) === "pax" && (
-                <p className="mt-2 text-[13px] text-[var(--tv-ink-muted)]">
-                  {fmt(ps.splitHint, { x: shortIDR(sheet.base_price_weekday * sheet.max_pax, locale), n: sheet.max_pax })}
-                </p>
-              )}
 
               <p className="tv-label mt-6">{ps.included}</p>
               <ul className="mt-3 space-y-2">
@@ -154,11 +148,6 @@ export function PackageCards({ packages }: { packages: Package[] }) {
                       <li key={i} className="relative">
                         <span className="absolute -left-[24.5px] top-[7px] h-2 w-2 rounded-full border border-[var(--tv-ink)] bg-[var(--tv-canvas)]" />
                         <span className="tv-num text-[12px] text-[var(--tv-ink-muted)]">{localizeDuration(it.time, locale)}</span>
-                        {it.elevation && (
-                          <span className="tv-num ml-2 text-[12px] text-[var(--tv-terracotta)]">
-                            {localizeElevation(it.elevation, locale)}
-                          </span>
-                        )}
                         <p className="text-[15px] font-medium text-[var(--tv-ink)]">{locale === "en" ? it.title_en : it.title_id}</p>
                       </li>
                     ))}

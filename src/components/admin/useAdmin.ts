@@ -78,6 +78,8 @@ export function useAdmin() {
       const res = await fetch("/api/admin/overview");
       if (res.status === 401) setData(null);
       else if (res.ok) setData(await res.json());
+    } catch {
+      // Signal drops in the field: keep showing what we have
     } finally {
       setLoading(false);
     }
@@ -85,6 +87,14 @@ export function useAdmin() {
 
   useEffect(() => {
     refresh();
+    // New bookings and receipts show up without reloading the page
+    const visible = () => document.visibilityState === "visible" && refresh();
+    const timer = setInterval(visible, 60_000);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [refresh]);
 
   async function send(url: string, method: string, body: Json | null, okMsg?: string, errMsg?: string) {
@@ -92,16 +102,18 @@ export function useAdmin() {
       method,
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
-    });
+    }).catch(() => null);
+    if (!res) {
+      showToast("Koneksi terputus. Perubahan belum tersimpan.");
+      return false;
+    }
     if (res.ok) {
       if (okMsg) showToast(okMsg);
       await refresh();
       return true;
     }
-    if (errMsg) {
-      const err = await res.json().catch(() => ({}));
-      showToast((err as { error?: string }).error || errMsg);
-    }
+    const err = await res.json().catch(() => ({}));
+    showToast((err as { error?: string }).error || errMsg || "Gagal menyimpan.");
     return false;
   }
 
@@ -151,7 +163,7 @@ export function useAdmin() {
       return null;
     },
     updateBooking: (payload: Json) =>
-      send("/api/admin/bookings", "PATCH", payload, "Booking diperbarui.", "Gagal update booking."),
+      send("/api/admin/bookings", "PATCH", payload, "Booking diperbarui.", "Gagal menyimpan booking."),
     async toggleChecklist(bookingId: string, itemKey: string, checked: boolean) {
       try {
         localStorage.setItem(`tv_chk_${bookingId}_${itemKey}`, String(checked));
@@ -175,9 +187,11 @@ export function useAdmin() {
     },
     createBlock: (form: Json) => send("/api/admin/blocks", "POST", form, "Tanggal armada diblokir."),
     deleteBlock: (id: string) =>
-      send(`/api/admin/blocks?id=${encodeURIComponent(id)}`, "DELETE", null, "Block date dihapus."),
+      send(`/api/admin/blocks?id=${encodeURIComponent(id)}`, "DELETE", null, "Tanggal dibuka lagi."),
     updateVehicleKm: (vehicle_id: string, last_km: number, next_service_date: string) =>
       send("/api/admin/blocks", "PATCH", { vehicle_id, last_km, next_service_date }, "Log servis armada disimpan."),
+    updateVehicle: (vehicle_id: string, patch: { plate_number?: string; capacity?: number }) =>
+      send("/api/admin/blocks", "PATCH", { vehicle_id, ...patch }, "Data mobil disimpan."),
     addExpense: (form: Json) => send("/api/admin/finance", "POST", form, "Biaya trip dicatat."),
     savePackagePrice: (pkg: Package, weekday: number, weekend: number, price_unit = pkg.price_unit ?? "pax") =>
       send(
@@ -196,16 +210,16 @@ export function useAdmin() {
         "/api/admin/phase2",
         "PATCH",
         { type: "moderate_review", id, status },
-        status === "approved" ? "Review ditampilkan di Home." : "Review ditolak."
+        status === "approved" ? "Ulasan ditampilkan di beranda." : "Ulasan ditolak."
       ),
     updateVoucherStatus: (id: string, status: "active" | "expired") =>
       send("/api/admin/phase2", "PATCH", { type: "voucher_status", id, status }, "Status gift voucher diperbarui."),
     publishFieldNote: (form: Json) =>
       send("/api/admin/phase2", "POST", { type: "field_note", ...form }, "Artikel dipublikasikan."),
     markWaitlistNotified: (id: string) =>
-      send("/api/admin/phase2", "PATCH", { type: "waitlist_notified", id }, "Waitlist ditandai sudah dikabari."),
+      send("/api/admin/phase2", "PATCH", { type: "waitlist_notified", id }, "Daftar tunggu ditandai sudah dikabari."),
     updateCorporateStatus: (id: string, status: string) =>
-      send("/api/admin/phase2", "PATCH", { type: "corporate_status", id, status }, "Status corporate diperbarui."),
+      send("/api/admin/phase2", "PATCH", { type: "corporate_status", id, status }, "Status permintaan diperbarui."),
   };
 
   return { loading, data, toast, showToast, actions };

@@ -6,7 +6,7 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { ProofUpload } from "./ProofUpload";
 import { GroupShare } from "./GroupShare";
-import { CopyButton } from "./CopyButton";
+import { BankDetails } from "./BankDetails";
 import { formatIDR, formatTripDate, localizeDuration } from "@/lib/i18n";
 import { buildCustomerConfirmToAdminWa } from "@/lib/whatsapp";
 import type { Booking, Package, SiteSettings, Vehicle } from "@/lib/types";
@@ -50,10 +50,8 @@ export function PaymentStage({
 
   return (
     <div className="tv-container-narrow tv-page">
-      <p className="tv-eyebrow">{t.booking.paymentStageTitle}</p>
-      <h1 className="tv-h1 mt-5 text-[var(--tv-ink)]">
-        <span className="tv-num">{booking.booking_code}</span>
-      </h1>
+      <h1 className="tv-h1 text-[var(--tv-ink)]">{t.booking.paymentStageTitle}</h1>
+      <p className="tv-num mt-3 text-[17px] font-medium text-[var(--tv-ink)]">{booking.booking_code}</p>
       <p className="tv-lead mt-4">{t.booking.paymentStageLead}</p>
 
       {/* Hold countdown */}
@@ -82,35 +80,7 @@ export function PaymentStage({
       {/* Transfer instructions */}
       <section className="mt-12">
         <h2 className="tv-h3 text-[var(--tv-ink)]">{t.booking.transferTitle}</h2>
-        <dl className="tv-dl mt-5 border-y border-[var(--tv-border)]">
-          <div>
-            <dt>{t.booking.dueNow}</dt>
-            <dd className="flex items-center gap-1">
-              <span className="text-[20px] font-medium text-[var(--tv-ink)]">{formatIDR(dueNow)}</span>
-              <CopyButton value={String(dueNow)} message={t.booking.copiedAmount} label={t.booking.copy} />
-            </dd>
-          </div>
-          <div>
-            <dt>{t.booking.bank}</dt>
-            <dd>{settings.bank_name}</dd>
-          </div>
-          <div>
-            <dt>{t.booking.accountNumber}</dt>
-            <dd className="flex items-center gap-1">
-              <span className="tv-num text-[17px] font-medium tracking-[0.02em]">{settings.bank_account_number}</span>
-              <CopyButton
-                value={settings.bank_account_number.replace(/\D/g, "")}
-                message={t.booking.copied}
-                label={t.booking.copy}
-              />
-            </dd>
-          </div>
-          <div>
-            <dt>{t.booking.accountHolder}</dt>
-            <dd>{settings.bank_account_holder}</dd>
-          </div>
-        </dl>
-        {settings.qris_note && <p className="tv-meta mt-4">{settings.qris_note}</p>}
+        <BankDetails amount={dueNow} settings={settings} />
       </section>
 
       {/* Upload */}
@@ -163,10 +133,12 @@ export function PaymentStage({
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-        <a href={waLink} target="_blank" rel="noreferrer" className="tv-btn tv-btn-secondary sm:flex-1">
-          <MessageCircle className="h-4 w-4" />
-          {t.booking.waConfirmBtn}
-        </a>
+        {settings.wa_admin_number && (
+          <a href={waLink} target="_blank" rel="noreferrer" className="tv-btn tv-btn-secondary sm:flex-1">
+            <MessageCircle className="h-4 w-4" />
+            {t.booking.waConfirmBtn}
+          </a>
+        )}
         <Link
           href={`/cek-booking?code=${encodeURIComponent(booking.booking_code)}&last4=${encodeURIComponent(last4)}`}
           className="tv-btn tv-btn-ghost sm:flex-1"

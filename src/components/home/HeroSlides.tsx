@@ -40,11 +40,8 @@ export function HeroSlides() {
       </div>
 
       <div className="tv-container flex h-full flex-col justify-end pb-8 pt-24 md:pb-14">
-        <p className="tv-hero-in text-[13px] tracking-[0.01em] text-[rgba(248,246,241,0.82)]" style={{ animationDelay: "80ms" }}>
-          {t.hero.eyebrow}
-        </p>
         <h1
-          className="tv-hero-in mt-3 max-w-[12ch] text-[44px] font-medium leading-[1.02] tracking-[-0.035em] sm:text-[64px] lg:text-[88px]"
+          className="tv-hero-in max-w-[12ch] text-[44px] font-medium leading-[1.02] tracking-[-0.035em] sm:text-[64px] lg:text-[88px]"
           style={{ animationDelay: "160ms" }}
         >
           {t.hero.title}

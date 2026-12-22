@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMeta(
   "/field-notes",
-  "Field Notes",
-  "Catatan lapangan, panduan overland 4x4 pemula, tips camping 1.425 MDPL, dan rekomendasi rute dataran tinggi Bandung."
+  "Catatan sebelum berangkat",
+  "Barang yang perlu dibawa untuk camping, memilih Hilux atau Jimny, dan apa yang terjadi kalau hujan."
 );
 
 export default async function FieldNotesPage() {

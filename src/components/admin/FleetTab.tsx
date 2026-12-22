@@ -58,7 +58,7 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
 
   return (
     <div className="space-y-8">
-      <PanelHeader title="Armada & block date" sub="Ketuk tanggal di kalender untuk mengisi form block." />
+      <PanelHeader title="Armada" sub="Ketuk tanggal di kalender untuk menutupnya." />
 
       {/* Calendar per vehicle */}
       <section className="tv-panel p-5 md:p-6">
@@ -127,7 +127,7 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Block title="Blokir tanggal" sub="Servis, charter offline, atau keperluan lain.">
+        <Block title="Tutup tanggal" sub="Servis, charter offline, atau keperluan lain.">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -160,12 +160,12 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
               <input value={blockForm.notes} onChange={(e) => setBlockForm({ ...blockForm, notes: e.target.value })} placeholder="mis. ganti oli & cek kaki-kaki" className={inputCls} />
             </Field>
             <button type="submit" className={`${smallBtn} col-span-2 justify-self-start bg-[var(--tv-ink)] text-[var(--tv-canvas)]`}>
-              Blokir tanggal
+              Tutup tanggal
             </button>
           </form>
 
           <ul className="mt-6 border-t border-[var(--tv-border)]">
-            {blocks.length === 0 && <Empty>Belum ada tanggal diblokir.</Empty>}
+            {blocks.length === 0 && <Empty>Belum ada tanggal yang ditutup.</Empty>}
             {blocks.map((blk) => {
               const veh = data.vehicles.find((v) => v.id === blk.vehicle_id);
               return (
@@ -182,8 +182,8 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
                   </div>
                   <button
                     type="button"
-                    onClick={() => confirm("Hapus block date ini?") && actions.deleteBlock(blk.id)}
-                    aria-label="Hapus block"
+                    onClick={() => confirm("Buka lagi tanggal ini?") && actions.deleteBlock(blk.id)}
+                    aria-label="Buka lagi tanggal"
                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--tv-ink-muted)] hover:bg-[var(--tv-surface-warm)] hover:text-[var(--tv-danger)]"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -194,14 +194,34 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
           </ul>
         </Block>
 
-        <Block title="Log maintenance" sub="Tersimpan otomatis saat kolom ditinggalkan.">
+        <Block title="Data mobil & servis" sub="Tersimpan otomatis saat kolom ditinggalkan.">
           <div className="space-y-6">
             {data.vehicles.map((v) => (
               <div key={v.id} className="border-t border-[var(--tv-border)] pt-5 first:border-t-0 first:pt-0">
                 <p className="text-[14px] font-medium text-[var(--tv-ink)]">
-                  {v.name} <span className="tv-num font-normal text-[var(--tv-ink-muted)]">· {v.plate_number}</span>
+                  {v.name}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-4">
+                  <Field label="Maksimal tamu (tanpa driver)">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={6}
+                      key={`cap-${v.capacity}`}
+                      defaultValue={v.capacity}
+                      onBlur={(e) => Number(e.target.value) !== v.capacity && actions.updateVehicle(v.id, { capacity: Number(e.target.value) })}
+                      className={`${inputCls} tv-num`}
+                    />
+                  </Field>
+                  <Field label="Plat nomor">
+                    <input
+                      defaultValue={v.plate_number}
+                      placeholder="D 1234 AB"
+                      onBlur={(e) => e.target.value !== v.plate_number && actions.updateVehicle(v.id, { plate_number: e.target.value })}
+                      className={`${inputCls} tv-num uppercase`}
+                    />
+                  </Field>
                   <Field label="Odometer (km)">
                     <input
                       type="number"

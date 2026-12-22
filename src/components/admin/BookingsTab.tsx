@@ -15,10 +15,10 @@ type Filter = "all" | "verify" | "pending" | "confirmed" | "reschedule" | "close
 
 const FILTERS: { value: Filter; label: string; match: (b: Booking) => boolean }[] = [
   { value: "all", label: "Semua", match: () => true },
-  { value: "verify", label: "Perlu verifikasi", match: (b) => b.status === "waiting_verification" },
+  { value: "verify", label: "Cek bukti", match: (b) => b.status === "waiting_verification" },
   { value: "pending", label: "Menunggu bayar", match: (b) => b.status === "pending_payment" },
   { value: "confirmed", label: "Terkonfirmasi", match: (b) => b.status === "dp_confirmed" || b.status === "paid" },
-  { value: "reschedule", label: "Reschedule", match: (b) => Boolean(b.reschedule_requested_date) },
+  { value: "reschedule", label: "Ganti tanggal", match: (b) => Boolean(b.reschedule_requested_date) },
   {
     value: "closed",
     label: "Selesai / batal",
@@ -29,7 +29,7 @@ const FILTERS: { value: Filter; label: string; match: (b: Booking) => boolean }[
 const WA_TEMPLATES = [
   ["confirm_payment", "Konfirmasi bayar"],
   ["balance_h2", "Pelunasan H-2"],
-  ["briefing_h1", "Trip Pack H-1"],
+  ["briefing_h1", "Info H-1"],
   ["thankyou_h1", "Terima kasih H+1"],
 ] as const;
 
@@ -59,7 +59,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
 
   return (
     <div>
-      <PanelHeader title="Booking & verifikasi" sub="Transfer manual: cek bukti, lalu tandai DP atau lunas." />
+      <PanelHeader title="Booking" sub="Cocokkan bukti dengan mutasi rekening, lalu tandai DP atau lunas." />
       <div className="mt-5">
         <ManualBookingForm data={data} actions={actions} />
       </div>
@@ -105,7 +105,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                 <span className="order-1 col-span-2 min-w-0 md:order-none md:col-span-1">
                   <span className="block truncate text-[15px] font-medium text-[var(--tv-ink)]">{b.customer_name}</span>
                   <span className="tv-num block truncate text-[13px] text-[var(--tv-ink-muted)]">
-                    {b.booking_code} · {pkg?.title_id} · {veh?.short_name} · {b.participants?.length ?? 0}/{b.pax_count} org
+                    {b.booking_code} · {pkg?.title_id} · {veh?.short_name} · {b.participants?.length ?? 0}/{b.pax_count} orang
                   </span>
                 </span>
                 <span className="tv-num order-3 hidden text-right text-[14px] text-[var(--tv-ink)] md:order-none md:block">
@@ -126,7 +126,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                   {b.reschedule_requested_date && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--tv-radius-sm)] bg-[var(--tv-surface)] px-4 py-3 ring-1 ring-[rgba(200,122,75,0.35)]">
                       <p className="text-[14px] text-[var(--tv-ink)]">
-                        Minta reschedule ke <strong className="font-medium">{formatTripDate(b.reschedule_requested_date, "id")}</strong>
+                        Minta ganti tanggal ke <strong className="font-medium">{formatTripDate(b.reschedule_requested_date, "id")}</strong>
                         {b.reschedule_reason ? ` · ${b.reschedule_reason}` : ""}
                       </p>
                       <button
@@ -134,7 +134,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                         onClick={() => actions.updateBooking({ booking_id: b.id, trip_date: b.reschedule_requested_date })}
                         className={`${smallBtn} bg-[var(--tv-ink)] text-[var(--tv-canvas)]`}
                       >
-                        Setujui reschedule
+                        Setujui
                       </button>
                       <button
                         type="button"
@@ -146,9 +146,13 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                     </div>
                   )}
 
+                  {b.proof_rejected_reason && (
+                    <p className="text-[14px] text-[var(--tv-danger)]">Bukti ditolak: {b.proof_rejected_reason}</p>
+                  )}
+
                   <dl className="grid grid-cols-2 gap-4 text-[14px] md:grid-cols-4">
                     <Info label="Total" value={formatIDR(b.total_amount)} />
-                    <Info label="Terverifikasi" value={formatIDR(b.paid_amount)} />
+                    <Info label="Sudah diterima" value={formatIDR(b.paid_amount)} />
                     <Info label="Skema" value={b.payment_scheme === "dp" ? `DP ${data.settings?.dp_percentage ?? 30}%` : "Lunas"} />
                     <Info label="WhatsApp" value={b.customer_phone} />
                     {b.promo_code && <Info label="Promo" value={b.promo_code} />}
@@ -182,7 +186,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                       onClick={() => actions.updateBooking({ booking_id: b.id, status: "dp_confirmed" })}
                       className={`${smallBtn} bg-[var(--tv-olive)] text-white`}
                     >
-                      DP terverifikasi
+                      DP diterima
                     </button>
                     <button
                       type="button"
@@ -191,6 +195,18 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                     >
                       Tandai lunas
                     </button>
+                    {b.status === "waiting_verification" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const reason = prompt("Kenapa buktinya ditolak? Tamu akan membaca ini.", "Nominal atau tanggal tidak terbaca.");
+                          if (reason?.trim()) actions.updateBooking({ booking_id: b.id, reject_proof: reason });
+                        }}
+                        className={`${smallBtn} text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}
+                      >
+                        Tolak bukti
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -205,7 +221,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Driver / guide">
+                    <Field label="Driver">
                       <select
                         value={b.crew_id || ""}
                         onChange={(e) => actions.updateBooking({ booking_id: b.id, crew_id: e.target.value || null })}
@@ -237,10 +253,10 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                   {pkg && veh && data.settings && (
                     <div>
                       <p className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--tv-ink-muted)]">
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp 1-klik
+                        <MessageCircle className="h-3.5 w-3.5" /> Kirim pesan WhatsApp
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {WA_TEMPLATES.map(([type, label]) => (
+                        {(b.proof_rejected_reason ? [["proof_rejected", "Minta bukti baru"] as const, ...WA_TEMPLATES] : WA_TEMPLATES).map(([type, label]) => (
                           <a
                             key={type}
                             href={buildAdminWaTemplate({

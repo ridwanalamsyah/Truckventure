@@ -42,7 +42,7 @@ export default async function HomePage() {
         // JSON only, with "<" escaped so text from the CMS cannot close the tag
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <HomeClient packages={packages} reviews={approvedReviews} />
+      <HomeClient packages={packages} vehicles={db.vehicles} reviews={approvedReviews} />
     </>
   );
 }

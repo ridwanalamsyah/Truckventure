@@ -10,14 +10,14 @@ import type { GiftVoucher, SiteSettings } from "@/lib/types";
 import { optimized } from "@/lib/media";
 
 const PRESETS = [
-  { amount: 400000, id: "Half-Day · 1 orang", en: "Half-Day · 1 guest" },
-  { amount: 850000, id: "Full-Day · 1 orang", en: "Full-Day · 1 guest" },
-  { amount: 1450000, id: "2D1N camp · 1 orang", en: "2D1N camp · 1 guest" },
-  { amount: 800000, id: "Half-Day · 2 orang", en: "Half-Day · 2 guests" },
+  { amount: 400000, id: "Offroad setengah hari, 1 orang", en: "Half-day offroad, 1 person" },
+  { amount: 800000, id: "Offroad setengah hari, 2 orang", en: "Half-day offroad, 2 people" },
+  { amount: 850000, id: "Curug seharian, 1 orang", en: "Full-day waterfall trip, 1 person" },
+  { amount: 1450000, id: "Camping 2 hari 1 malam, 1 orang", en: "Overnight camp, 1 person" },
 ];
 
 export default function VoucherPage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const en = locale === "en";
   const [valueAmount, setValueAmount] = useState(400000);
   const [buyerName, setBuyerName] = useState("");
@@ -109,7 +109,7 @@ export default function VoucherPage() {
           <div className="lg:col-span-6">
             <p className="inline-flex items-center gap-2 text-[15px] text-[var(--tv-success)]">
               <Check className="h-4 w-4" />
-              {en ? "Voucher reserved, awaiting transfer" : "Voucher tercatat, menunggu transfer"}
+              {en ? "Voucher reserved, awaiting transfer" : "Voucher tercatat, tinggal transfer"}
             </p>
             <h2 className="tv-h2 mt-4 text-[var(--tv-ink)]">
               <span className="tv-num">{created.voucher.code}</span>
@@ -119,6 +119,8 @@ export default function VoucherPage() {
                 <dt>{en ? "Amount" : "Nominal"}</dt>
                 <dd className="font-medium">{formatIDR(created.voucher.value_amount)}</dd>
               </div>
+              {created.settings.bank_account_number && (
+                <>
               <div>
                 <dt>Bank</dt>
                 <dd>{created.settings.bank_name}</dd>
@@ -131,12 +133,16 @@ export default function VoucherPage() {
                 <dt>{en ? "Account name" : "Atas nama"}</dt>
                 <dd>{created.settings.bank_account_holder}</dd>
               </div>
+                </>
+              )}
             </dl>
+            {!created.settings.bank_account_number && <p className="mt-4 text-[14px] text-[var(--tv-ink)]">{t.booking.noAccount}</p>}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {created.settings.wa_admin_number && (
               <a
                 href={buildWaLink(
                   created.settings.wa_admin_number,
-                  `Halo Admin Truckventure, saya sudah pesan Digital Gift Voucher:\n• Kode: ${created.voucher.code}\n• Nominal: ${formatIDR(created.voucher.value_amount)}\n• Pembeli: ${created.voucher.buyer_name}\n• Penerima: ${created.voucher.recipient_name}\n\nSaya akan kirim bukti transfer untuk aktivasi ya.`
+                  `Halo Truckventure, saya sudah pesan voucher:\n• Kode: ${created.voucher.code}\n• Nominal: ${formatIDR(created.voucher.value_amount)}\n• Pembeli: ${created.voucher.buyer_name}\n• Penerima: ${created.voucher.recipient_name}\n\nBukti transfernya saya kirim di sini.`
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -145,6 +151,7 @@ export default function VoucherPage() {
                 <MessageCircle className="h-4 w-4" />
                 {en ? "Send receipt via WhatsApp" : "Kirim bukti via WhatsApp"}
               </a>
+              )}
               <Link href="/booking" className="tv-btn tv-btn-ghost">
                 {en ? "Go to booking" : "Ke halaman booking"}
                 <ArrowRight className="h-4 w-4" />
@@ -217,7 +224,7 @@ export default function VoucherPage() {
             {error && <p role="alert" className="border-l-2 border-[var(--tv-danger)] pl-4 text-[14px] text-[var(--tv-danger)]">{error}</p>}
 
             <button type="submit" disabled={submitting} className="tv-btn tv-btn-primary w-full sm:w-auto">
-              {submitting ? "…" : en ? "Order voucher · manual transfer" : "Pesan voucher · transfer manual"}
+              {submitting ? "…" : en ? "Order voucher" : "Pesan voucher"}
             </button>
           </form>
 

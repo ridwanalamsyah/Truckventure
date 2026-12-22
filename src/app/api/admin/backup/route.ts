@@ -6,7 +6,7 @@ import { readDb } from "@/lib/store";
 /** Owner only: every booking, guest, payment and setting as one JSON file, without PINs or secrets. */
 export async function GET() {
   const user = await getCurrentAdminUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   if (!canAccessFinance(user.role)) return NextResponse.json({ error: "Hanya owner yang bisa mengunduh backup." }, { status: 403 });
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

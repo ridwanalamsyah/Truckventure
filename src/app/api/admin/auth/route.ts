@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
 
   // Two windows: per address+account (stops PIN guessing) and per address (stops account spraying)
   const ip = clientIp(req);
-  const perAccount = rateLimit(`login:${ip}:${email}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
-  const perIp = rateLimit(`login:${ip}`, LOGIN_LIMIT * 3, LOGIN_WINDOW_MS);
+  const perAccount = await rateLimit(`login:${ip}:${email}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+  const perIp = await rateLimit(`login:${ip}`, LOGIN_LIMIT * 3, LOGIN_WINDOW_MS);
   if (!perAccount.ok) return tooMany(perAccount.retryAfterSec);
   if (!perIp.ok) return tooMany(perIp.retryAfterSec);
 
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  resetRateLimit(`login:${ip}:${email}`);
+  await resetRateLimit(`login:${ip}:${email}`);
   if (failures) {
     await mutateDb((state) => {
       delete state.login_failures?.[email];
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
 /** Change your own PIN. The owner may also reset a teammate's PIN by passing user_id. */
 export async function PATCH(req: NextRequest) {
   const me = await getCurrentAdminUser();
-  if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!me) return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
   const targetId = String(body.user_id || me.id);
@@ -108,7 +108,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const ip = clientIp(req);
-  const limit = rateLimit(`pin:${ip}:${me.id}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+  const limit = await rateLimit(`pin:${ip}:${me.id}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
 
   const resettingOther = targetId !== me.id;

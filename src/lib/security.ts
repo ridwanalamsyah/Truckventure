@@ -1,25 +1,34 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
+import { cloudflareStore } from "./persistence";
 
 /* ─── Rate limiting ────────────────────────────────────────────
- * Fixed-window counter kept in memory. On serverless each warm instance keeps its own
- * window, so this slows guessing down rather than giving a hard global cap.
+ * Fixed-window counter. On Cloudflare the count lives in the database object, so every server
+ * shares it. Elsewhere, or if that call fails, each process counts in memory.
  */
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-export function rateLimit(key: string, limit: number, windowMs: number, now = Date.now()) {
-  const b = buckets.get(key);
-  if (!b || b.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, retryAfterSec: 0 };
+export async function rateLimit(key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  let b: { count: number; resetAt: number } | undefined;
+  try {
+    b = await cloudflareStore()?.hit(key, windowMs);
+  } catch {
+    // Count in memory below
   }
-  b.count += 1;
-  if (b.count > limit) return { ok: false, retryAfterSec: Math.ceil((b.resetAt - now) / 1000) };
-  return { ok: true, retryAfterSec: 0 };
+  if (!b) {
+    const seen = buckets.get(key);
+    b = seen && seen.resetAt > now ? { count: seen.count + 1, resetAt: seen.resetAt } : { count: 1, resetAt: now + windowMs };
+    buckets.set(key, b);
+  }
+  return b.count > limit
+    ? { ok: false, retryAfterSec: Math.max(1, Math.ceil((b.resetAt - now) / 1000)) }
+    : { ok: true, retryAfterSec: 0 };
 }
 
-export function resetRateLimit(key: string) {
+export async function resetRateLimit(key: string) {
   buckets.delete(key);
+  await cloudflareStore()?.clearHits(key).catch(() => undefined);
 }
 
 /**

@@ -6,7 +6,7 @@ import { expireOverdueHolds, readDb } from "@/lib/store";
 export async function GET() {
   const user = await getCurrentAdminUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Sesi habis. Masuk lagi." }, { status: 401 });
   }
 
   await expireOverdueHolds();

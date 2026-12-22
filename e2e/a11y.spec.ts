@@ -11,6 +11,7 @@ const PAGES = [
   "/paket",
   "/armada",
   "/faq",
+  "/syarat-ketentuan",
   "/booking",
   "/cek-booking",
   "/corporate",

@@ -28,14 +28,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 const home = pageMeta(
   "/",
-  "Trip 4x4 privat & camping di Bandung",
-  "Ekspedisi privat 4x4 & camping dataran tinggi Bandung mulai Rp 400K per orang. Armada milik sendiri: White Toyota Hilux Double Cab & Petrol-Blue Suzuki Jimny."
+  "Trip offroad & camping di Bandung",
+  "Offroad dan camping di dataran tinggi Bandung dengan Hilux atau Jimny. Satu mobil untuk satu rombongan, driver dan perlengkapan sudah termasuk."
 );
 
 export const metadata: Metadata = {
   ...home,
   metadataBase: new URL(siteUrl()),
-  title: { default: `Truckventure · Trip 4x4 privat & camping di Bandung`, template: `%s · ${SITE_NAME}` },
+  title: { default: `Truckventure · Trip offroad & camping di Bandung`, template: `%s · ${SITE_NAME}` },
   applicationName: "Truckventure",
   icons: { icon: "/brand/logo_e_mark.png", apple: "/brand/logo_e_mark.png" },
 };

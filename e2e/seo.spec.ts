@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * and no link on the site is dead.
  */
 
-const PUBLIC = ["/", "/paket", "/armada", "/faq", "/booking", "/cek-booking", "/corporate", "/voucher", "/field-notes", "/review", "/links"];
+const PUBLIC = ["/", "/paket", "/armada", "/faq", "/booking", "/cek-booking", "/corporate", "/voucher", "/field-notes", "/syarat-ketentuan", "/review", "/links"];
 
 type Meta = { title: string; description: string; canonical: string; ogImage: string; ogTitle: string; robots: string; lang: string };
 

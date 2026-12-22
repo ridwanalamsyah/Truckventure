@@ -133,6 +133,8 @@ export interface Booking {
   referral_commission?: number;
   voucher_code?: string | null;
   voucher_discount?: number;
+  /** Shown to the guest until a new receipt is uploaded */
+  proof_rejected_reason?: string | null;
   reschedule_requested_date: string | null;
   reschedule_reason: string | null;
   created_at: string;
@@ -152,6 +154,8 @@ export interface Payment {
   proof_image_url: string | null;
   verified_by: string | null;
   verified_at: string | null;
+  /** Staff could not accept this receipt; the guest is asked for a new one */
+  rejected_at?: string | null;
   notes: string;
   created_at: string;
 }

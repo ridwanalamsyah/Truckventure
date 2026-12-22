@@ -11,7 +11,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
  */
 export async function POST(req: NextRequest) {
   if (storageMissing()) return storageMissingResponse();
-  const limit = rateLimit(`proof:${clientIp(req)}`, 10, 10 * 60 * 1000);
+  const limit = await rateLimit(`proof:${clientIp(req)}`, 10, 10 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
 
   try {

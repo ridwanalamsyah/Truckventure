@@ -52,7 +52,7 @@ export function BookingWizard({
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [packageId, setPackageId] = useState(initialPkg);
-  const [paxCount, setPaxCount] = useState(4);
+  const [paxCount, setPaxCount] = useState(Math.min(4, packages[0]?.max_pax || 4));
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [showAddons, setShowAddons] = useState(false);
 
@@ -98,6 +98,7 @@ export function BookingWizard({
     () => packages.find((p) => p.id === packageId) ?? packages[0],
     [packages, packageId]
   );
+  const maxPax = activePackage?.max_pax || 6;
   const isWeekend = useMemo(() => isWeekendOrHighSeason(tripDate), [tripDate]);
   const unitPrice = activePackage ? (isWeekend ? activePackage.base_price_weekend : activePackage.base_price_weekday) : 0;
   const isGroupPrice = activePackage ? priceUnitOf(activePackage) === "group" : false;
@@ -382,7 +383,7 @@ export function BookingWizard({
                     <h2 className="tv-h3 text-[var(--tv-ink)]" id="pax-label">
                       {b.paxLabel}
                     </h2>
-                    <p className="tv-meta mt-1">{b.paxHint}</p>
+                    <p className="tv-meta mt-1">{fmt(b.paxHint, { n: maxPax })}</p>
                   </div>
                   <div className="flex items-center gap-1" role="group" aria-labelledby="pax-label">
                     <button
@@ -399,8 +400,8 @@ export function BookingWizard({
                     </output>
                     <button
                       type="button"
-                      onClick={() => setPaxCount((n) => Math.min(6, n + 1))}
-                      disabled={paxCount >= 6}
+                      onClick={() => setPaxCount((n) => Math.min(maxPax, n + 1))}
+                      disabled={paxCount >= maxPax}
                       aria-label={b.increase}
                       className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--tv-border-strong)] text-[var(--tv-ink)] transition-colors hover:border-[var(--tv-ink)] disabled:opacity-30"
                     >
@@ -411,7 +412,7 @@ export function BookingWizard({
                 <p className="mt-4 flex items-baseline justify-between text-[14px] text-[var(--tv-ink-muted)]">
                   {isGroupPrice ? (
                     <>
-                      <span>{b.splitCalc}</span>
+                      <span>{b.perPersonShort}</span>
                       <span className="tv-num text-[17px] font-medium text-[var(--tv-ink)]">
                         ≈ {formatIDR(splitPerPerson)}
                         <span className="text-[13px] font-normal text-[var(--tv-ink-muted)]"> / {b.person}</span>
@@ -541,7 +542,7 @@ export function BookingWizard({
                             <span className="block px-4 py-4">
                               <span className="block text-[15px] font-medium text-[var(--tv-ink)]">{v.name}</span>
                               <span className="tv-num mt-0.5 block text-[13px] text-[var(--tv-ink-muted)]">
-                                {fmt(t.fleet.capacity, { n: v.capacity })} · {v.plate_number}
+                                {fmt(t.fleet.capacity, { n: v.capacity })}
                               </span>
                             </span>
                           </button>
@@ -656,6 +657,9 @@ export function BookingWizard({
                 <p className="tv-body mt-4 border-l border-[var(--tv-border-strong)] pl-4 text-[14px] leading-relaxed">
                   {b.waiverText}
                 </p>
+                <a href="/syarat-ketentuan" target="_blank" className="tv-link mt-2 inline-flex min-h-[44px] items-center text-[14px]">
+                  {b.readTerms}
+                </a>
                 <button
                   type="button"
                   role="checkbox"
