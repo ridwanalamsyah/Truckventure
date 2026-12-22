@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const fileName = `proof-${randomToken(12)}${kind.ext}`;
     // Supabase Storage (private bucket) when configured
     let proofUrl = await uploadProof(fileName, buffer, kind.mime);
-    if (!proofUrl && process.env.VERCEL === "1") {
+    if (!proofUrl && process.env.EPHEMERAL_DISK === "1") {
       // Serverless disk is not kept between requests: store the receipt inline with the payment
       proofUrl = `data:${kind.mime};base64,${buffer.toString("base64")}`;
     } else if (!proofUrl) {

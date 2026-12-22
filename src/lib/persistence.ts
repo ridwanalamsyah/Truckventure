@@ -84,7 +84,7 @@ const supabaseBackend = (url: string, key: string): Backend => ({
 
 function filePath(): string {
   if (process.env.TRUCKVENTURE_DB_PATH) return process.env.TRUCKVENTURE_DB_PATH;
-  if (process.env.VERCEL === "1") return path.join(os.tmpdir(), "truckventure-db.json");
+  if (process.env.EPHEMERAL_DISK === "1") return path.join(os.tmpdir(), "truckventure-db.json");
   return path.join(process.cwd(), ".data", "truckventure-db.json");
 }
 

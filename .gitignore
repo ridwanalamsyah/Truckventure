@@ -10,3 +10,8 @@ coverage/
 /test-results/
 /playwright-report/
 /public/uploads/
+
+# Cloudflare
+.open-next
+.wrangler
+.dev.vars

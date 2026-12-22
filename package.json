@@ -31,6 +31,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^22.14.1",
@@ -39,7 +40,8 @@
     "autocannon": "^9.0.0",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.1"
+    "vitest": "^3.1.1",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "postcss": "^8.5.35"

@@ -23,10 +23,12 @@ export function resetRateLimit(key: string) {
 }
 
 /**
- * The caller's address. Vercel sets x-real-ip itself (a client cannot forge it there), so it
- * wins over x-forwarded-for, whose first entry a client can write.
+ * The caller's address. Cloudflare sets cf-connecting-ip itself (a client cannot forge it there),
+ * so it wins over x-real-ip and x-forwarded-for, whose first entry a client can write.
  */
 export function clientIp(req: NextRequest): string {
+  const cf = req.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
   const real = req.headers.get("x-real-ip");
   if (real) return real.trim();
   const fwd = req.headers.get("x-forwarded-for");
