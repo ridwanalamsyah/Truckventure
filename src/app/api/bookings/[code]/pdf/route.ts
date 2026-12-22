@@ -1,3 +1,4 @@
+import { tripVehicle } from "@/lib/fleet";
 import { NextRequest, NextResponse } from "next/server";
 import { expireOverdueHolds, readDb } from "@/lib/store";
 import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
@@ -34,7 +35,7 @@ export async function GET(
   }
 
   const pkg = db.packages.find((p) => p.id === booking.package_id);
-  const vehicle = db.vehicles.find((v) => v.id === booking.vehicle_id);
+  const vehicle = tripVehicle(booking, db.vehicles);
   if (!pkg || !vehicle) {
     return NextResponse.json({ error: "Data paket/armada tidak lengkap." }, { status: 500 });
   }

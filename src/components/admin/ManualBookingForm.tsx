@@ -80,8 +80,9 @@ export function ManualBookingForm({ data, actions }: { data: OverviewData; actio
         </select>
       </Field>
       <Field label="Armada">
-        <select value={form.vehicle_id} onChange={set("vehicle_id")} className={inputCls}>
-          {data.vehicles.map((v) => (
+        <select value={form.vehicle_id} onChange={set("vehicle_id")} disabled={pkg?.all_vehicles} className={inputCls}>
+          {pkg?.all_vehicles && <option value={form.vehicle_id}>Semua mobil · maks {pkg.max_pax}</option>}
+          {!pkg?.all_vehicles && data.vehicles.map((v) => (
             <option key={v.id} value={v.id}>
               {v.short_name} · maks {v.capacity}
             </option>
@@ -102,7 +103,7 @@ export function ManualBookingForm({ data, actions }: { data: OverviewData; actio
         <input
           type="number"
           min={1}
-          max={vehicle?.capacity ?? 6}
+          max={pkg?.all_vehicles ? pkg.max_pax : vehicle?.capacity ?? 6}
           value={form.pax_count}
           onChange={set("pax_count")}
           className={`${inputCls} tv-num`}
@@ -151,7 +152,7 @@ export function ManualBookingForm({ data, actions }: { data: OverviewData; actio
       {pkg && (
         <p className="tv-meta md:col-span-3">
           Harga mengikuti paket: {formatIDR(pkg.base_price_weekday)} weekday / {formatIDR(pkg.base_price_weekend)} weekend
-          {pkg.price_unit === "group" ? " per grup" : " per orang"}.
+          {pkg.price_unit === "group" ? " per rombongan" : " per orang"}.
         </p>
       )}
       {error && (

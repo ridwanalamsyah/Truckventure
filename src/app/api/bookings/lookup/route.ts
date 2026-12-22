@@ -1,7 +1,8 @@
+import { tripVehicle } from "@/lib/fleet";
 import { NextRequest, NextResponse } from "next/server";
 import { clientIp, phoneMatchesLast4, rateLimit, tooMany } from "@/lib/security";
 import { addDaysStr, packageDays, todayWib } from "@/lib/dates";
-import { expireOverdueHolds, isDateBlockedForVehicle, mutateDb, readDb, publicSettings } from "@/lib/store";
+import { expireOverdueHolds, isDateBlockedForBooking, mutateDb, readDb, publicSettings } from "@/lib/store";
 
 const LOOKUP_LIMIT = 10;
 const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   }
 
   const pkg = db.packages.find((p) => p.id === booking.package_id) ?? null;
-  const vehicle = db.vehicles.find((v) => v.id === booking.vehicle_id) ?? null;
+  const vehicle = tripVehicle(booking, db.vehicles) ?? null;
   const crew = booking.crew_id ? db.users_profiles.find((u) => u.id === booking.crew_id) ?? null : null;
   const addons = db.booking_addons.filter((a) => a.booking_id === booking.id);
   const payments = db.payments.filter((p) => p.booking_id === booking.id);
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
         throw new Error("Pilih tanggal lain yang akan datang.");
       }
       const pkg = state.packages.find((p) => p.id === booking.package_id);
-      const free = isDateBlockedForVehicle(state, booking.vehicle_id, requestedDate, new Date(), {
+      const free = isDateBlockedForBooking(state, booking, requestedDate, new Date(), {
         days: packageDays(pkg),
         excludeBookingId: booking.id,
       });

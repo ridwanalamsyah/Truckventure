@@ -1,5 +1,6 @@
 "use client";
 
+import { tripVehicle } from "@/lib/fleet";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
 import { useLocale } from "./LocaleProvider";
@@ -99,6 +100,8 @@ export function BookingWizard({
     [packages, packageId]
   );
   const maxPax = activePackage?.max_pax || 6;
+  // A smaller trip chosen after a bigger group: bring the count back in range
+  useEffect(() => setPaxCount((n) => Math.min(n, maxPax)), [maxPax]);
   const isWeekend = useMemo(() => isWeekendOrHighSeason(tripDate), [tripDate]);
   const unitPrice = activePackage ? (isWeekend ? activePackage.base_price_weekend : activePackage.base_price_weekday) : 0;
   const isGroupPrice = activePackage ? priceUnitOf(activePackage) === "group" : false;
@@ -118,7 +121,7 @@ export function BookingWizard({
   const afterVoucher = Math.max(0, subtotal - voucherCredit);
   const splitPerPerson = Math.round(afterVoucher / Math.max(1, paxCount));
   const estimatedDueNow =
-    paymentScheme === "dp" ? Math.round((afterVoucher * (settings.dp_percentage || 30)) / 100) : afterVoucher;
+    paymentScheme === "dp" ? Math.round((afterVoucher * (settings.dp_percentage || 50)) / 100) : afterVoucher;
 
   async function checkVoucherLive() {
     if (!voucherCode.trim()) {
@@ -265,7 +268,7 @@ export function BookingWizard({
 
   // ── Post-submit: manual transfer + proof upload ─────────────────────────
   if (createdBooking && activePackage) {
-    const bookedVehicle = vehicles.find((v) => v.id === createdBooking.vehicle_id) ?? vehicles[0];
+    const bookedVehicle = tripVehicle(createdBooking, vehicles) ?? vehicles[0];
     return (
       <PaymentStage
         booking={createdBooking}
@@ -520,13 +523,15 @@ export function BookingWizard({
                             className={`tv-option flex-col items-stretch gap-0 p-0 ${availLoading ? "opacity-60" : ""}`}
                           >
                             <span className="relative flex aspect-[16/9] items-end justify-center overflow-hidden rounded-t-[var(--tv-radius)] bg-[var(--tv-canvas)] px-6 pb-4">
-                              <img
-                                key={selected ? `${v.id}-go` : v.id}
-                                {...optimized(fleetImageFor(v.id), [256, 384, 640])}
-                                sizes="(min-width: 640px) 280px, 45vw"
-                                alt=""
-                                className={`max-h-full w-full object-contain object-bottom mix-blend-multiply ${selected ? "tv-drive-in" : ""}`}
-                              />
+                              {(activePackage?.all_vehicles ? vehicles : [v]).map((car, _i, cars) => (
+                                <img
+                                  key={selected ? `${car.id}-go` : car.id}
+                                  {...optimized(fleetImageFor(car.id), [256, 384, 640])}
+                                  sizes="(min-width: 640px) 280px, 45vw"
+                                  alt=""
+                                  className={`max-h-full min-w-0 object-contain object-bottom mix-blend-multiply ${cars.length > 1 ? "w-1/2" : "w-full"} ${selected ? "tv-drive-in" : ""}`}
+                                />
+                              ))}
                               <span
                                 className="tv-chip absolute right-3 top-3"
                                 data-tone={selectable ? (selected ? "ink" : "ok") : "bad"}
@@ -710,7 +715,7 @@ export function BookingWizard({
                 <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup">
                   {(
                     [
-                      ["dp", b.schemeDp.replace("{pct}", String(settings.dp_percentage || 30)), Math.round((afterVoucher * (settings.dp_percentage || 30)) / 100)],
+                      ["dp", b.schemeDp.replace("{pct}", String(settings.dp_percentage || 50)), Math.round((afterVoucher * (settings.dp_percentage || 50)) / 100)],
                       ["full", b.schemeFull, afterVoucher],
                     ] as const
                   ).map(([value, label, amount]) => {

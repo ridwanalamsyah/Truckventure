@@ -46,7 +46,7 @@ export function FleetTab({ data, actions }: { data: OverviewData; actions: Admin
     if (
       data.bookings.some(
         (b) =>
-          b.vehicle_id === vehicleId &&
+          (b.all_vehicles || b.vehicle_id === vehicleId) &&
           b.trip_date <= ds &&
           ds <= addDaysStr(b.trip_date, packageDays(data.packages.find((p) => p.id === b.package_id)) - 1) &&
           !["cancelled", "expired", "completed"].includes(b.status)

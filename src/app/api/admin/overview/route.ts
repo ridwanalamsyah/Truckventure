@@ -21,6 +21,7 @@ export async function GET() {
         booking_code: b.booking_code,
         package_id: b.package_id,
         vehicle_id: b.vehicle_id,
+        all_vehicles: b.all_vehicles,
         crew_id: b.crew_id,
         trip_date: b.trip_date,
         pax_count: b.pax_count,

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { createInitialSeed } from "./seed";
+import { maxGuests } from "./fleet";
 import type { DatabaseState } from "./types";
 
 /**
@@ -135,4 +136,21 @@ export function refreshShippedContent(state: DatabaseState): void {
   }
   // Example bank account, WhatsApp number and map pin: a guest must never be sent to those
   if (state.site_settings) refresh(state.site_settings, fresh.site_settings, "settings");
+}
+
+/** The owner's confirmed seats (Hilux 4, Jimny 3), 50% deposit and the two-car convoy from their catalogue. */
+export function applyOfficialTerms(state: DatabaseState): void {
+  const fresh = createInitialSeed();
+  for (const v of state.vehicles) {
+    const source = fresh.vehicles.find((x) => x.id === v.id);
+    if (source) v.capacity = source.capacity;
+  }
+  if (state.site_settings?.dp_percentage === 30) state.site_settings.dp_percentage = fresh.site_settings.dp_percentage;
+  const convoy = state.packages.find((p) => p.id === "pkg-custom" && p.title_id === "Rute Khusus");
+  const source = fresh.packages.find((p) => p.id === "pkg-custom");
+  if (convoy && source) {
+    const { base_price_weekday, base_price_weekend, is_active, sort_order } = convoy;
+    Object.assign(convoy, source, { base_price_weekday, base_price_weekend, is_active, sort_order });
+  }
+  for (const p of state.packages) p.max_pax = maxGuests(p, state.vehicles);
 }

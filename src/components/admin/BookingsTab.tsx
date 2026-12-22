@@ -1,5 +1,6 @@
 "use client";
 
+import { tripVehicle } from "@/lib/fleet";
 import React, { useMemo, useState } from "react";
 import { ChevronDown, Eye, FileDown, MessageCircle, Phone, Search, X } from "lucide-react";
 import { formatIDR, formatTripDate, getDict } from "@/lib/i18n";
@@ -86,7 +87,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
         {list.length === 0 && <Empty>Tidak ada booking di filter ini.</Empty>}
         {list.map((b, i) => {
           const pkg = data.packages.find((p) => p.id === b.package_id);
-          const veh = data.vehicles.find((v) => v.id === b.vehicle_id);
+          const veh = tripVehicle(b, data.vehicles);
           const crew = data.crew_members?.find((c) => c.id === b.crew_id);
           const proof = data.payments?.find((p) => p.booking_id === b.id && p.proof_image_url);
           const open = openId === b.id;
@@ -153,7 +154,7 @@ export function BookingsTab({ data, actions }: { data: OverviewData; actions: Ad
                   <dl className="grid grid-cols-2 gap-4 text-[14px] md:grid-cols-4">
                     <Info label="Total" value={formatIDR(b.total_amount)} />
                     <Info label="Sudah diterima" value={formatIDR(b.paid_amount)} />
-                    <Info label="Skema" value={b.payment_scheme === "dp" ? `DP ${data.settings?.dp_percentage ?? 30}%` : "Lunas"} />
+                    <Info label="Skema" value={b.payment_scheme === "dp" ? `DP ${data.settings?.dp_percentage ?? 50}%` : "Lunas"} />
                     <Info label="WhatsApp" value={b.customer_phone} />
                     {b.promo_code && <Info label="Promo" value={b.promo_code} />}
                     {b.referral_code && <Info label="Referral" value={b.referral_code} />}

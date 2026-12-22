@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { backend } from "./persistence";
-import { refreshShippedContent } from "./content-refresh";
+import { maxGuests } from "./fleet";
+import { applyOfficialTerms, refreshShippedContent } from "./content-refresh";
 import { createInitialSeed, defaultPreTripChecklist } from "./seed";
 import { packageTotal } from "./pricing";
 import { phoneMatchesLast4, randomCode, randomToken } from "./security";
@@ -86,6 +87,11 @@ function ensureSecrets(state: DatabaseState): boolean {
   if (!done.includes("plain-copy")) {
     refreshShippedContent(state);
     done.push("plain-copy");
+    changed = true;
+  }
+  if (!done.includes("official-terms")) {
+    applyOfficialTerms(state);
+    done.push("official-terms");
     changed = true;
   }
   const tok = state.site_settings?.calendar_feed_token;
@@ -217,7 +223,7 @@ export function isDateBlockedForVehicle(
   }
 
   const activeBooking = state.bookings.find((b) => {
-    if (b.vehicle_id !== vehicleId || b.id === opts.excludeBookingId) return false;
+    if ((!b.all_vehicles && b.vehicle_id !== vehicleId) || b.id === opts.excludeBookingId) return false;
     if (!ACTIVE_HOLD_STATUSES.includes(b.status)) return false;
     if (
       b.status === "pending_payment" &&
@@ -234,6 +240,20 @@ export function isDateBlockedForVehicle(
     return { available: false, reason: "booked" };
   }
 
+  return { available: true };
+}
+
+/** Same check for a booking: a convoy needs every car free. */
+export function isDateBlockedForBooking(
+  state: DatabaseState,
+  booking: Pick<Booking, "vehicle_id" | "all_vehicles">,
+  ...rest: [tripDate: string, now?: Date, opts?: { days?: number; excludeBookingId?: string }]
+): ReturnType<typeof isDateBlockedForVehicle> {
+  const ids = booking.all_vehicles ? state.vehicles.map((v) => v.id) : [booking.vehicle_id];
+  for (const id of ids) {
+    const check = isDateBlockedForVehicle(state, id, ...rest);
+    if (!check.available) return check;
+  }
   return { available: true };
 }
 
@@ -419,12 +439,13 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
       throw new Error("Armada tidak ditemukan.");
     }
 
-    if (input.pax_count < 1 || input.pax_count > vehicle.capacity) {
-      throw new Error(`Jumlah peserta maksimal ${vehicle.capacity} orang untuk ${vehicle.name}.`);
+    const seats = pkg.all_vehicles ? maxGuests(pkg, state.vehicles) : vehicle.capacity;
+    if (input.pax_count < 1 || input.pax_count > seats) {
+      throw new Error(`Jumlah peserta maksimal ${seats} orang untuk ${pkg.all_vehicles ? pkg.title_id : vehicle.name}.`);
     }
 
     // 2. Strict zero-double-booking check
-    const avail = isDateBlockedForVehicle(state, input.vehicle_id, input.trip_date, now, {
+    const avail = isDateBlockedForBooking(state, { vehicle_id: vehicle.id, all_vehicles: pkg.all_vehicles }, input.trip_date, now, {
       days: packageDays(pkg),
     });
     if (!avail.available) {
@@ -475,7 +496,7 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
 
     const referralResult = evaluateReferralPartner(state, input.referral_code, afterPromo);
 
-    const dpPct = state.site_settings.dp_percentage || 30;
+    const dpPct = state.site_settings.dp_percentage || 50;
     const dueNow =
       input.payment_scheme === "dp"
         ? Math.round((totalAmount * dpPct) / 100)
@@ -491,6 +512,7 @@ export async function createBookingAtomic(input: CreateBookingInput): Promise<{
       booking_code: bookingCode,
       package_id: pkg.id,
       vehicle_id: vehicle.id,
+      all_vehicles: pkg.all_vehicles,
       crew_id: null,
       trip_date: input.trip_date,
       pax_count: input.pax_count,

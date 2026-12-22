@@ -1,5 +1,6 @@
 "use client";
 
+import { tripVehicle } from "@/lib/fleet";
 import React, { useMemo, useState } from "react";
 import { Check, MapPin, Phone, Printer, Send, ShieldAlert } from "lucide-react";
 import { buildAdminWaTemplate } from "@/lib/whatsapp";
@@ -92,7 +93,7 @@ export function CrewTab({ data, actions }: { data: OverviewData; actions: AdminA
 function TripCard({ bookingId, data, actions }: { bookingId: string; data: OverviewData; actions: AdminActions }) {
   const b = data.bookings.find((x) => x.id === bookingId)!;
   const pkg = data.packages.find((p) => p.id === b.package_id);
-  const veh = data.vehicles.find((v) => v.id === b.vehicle_id);
+  const veh = tripVehicle(b, data.vehicles);
   const checklist = data.checklists.find((c) => c.booking_id === b.id);
   const done = checklist?.items_json.filter((i) => i.checked).length ?? 0;
   const total = checklist?.items_json.length ?? 0;

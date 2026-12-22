@@ -1,3 +1,4 @@
+import { maxGuests } from "@/lib/fleet";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canManageBookingsAndCms, getCurrentAdminUser } from "@/lib/auth";
@@ -97,9 +98,7 @@ export async function PATCH(req: NextRequest) {
         const seats = Math.round(Number(body.capacity));
         if (!(seats >= 1 && seats <= 6)) throw new Error("Jumlah tamu harus 1 sampai 6.");
         v.capacity = seats;
-        // A trip can never offer more seats than the biggest car has
-        const most = Math.max(...state.vehicles.map((x) => x.capacity));
-        for (const p of state.packages) p.max_pax = most;
+        for (const p of state.packages) p.max_pax = maxGuests(p, state.vehicles);
       }
       if (body.status && ["available", "maintenance", "inactive"].includes(body.status)) {
         v.status = body.status;

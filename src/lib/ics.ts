@@ -1,3 +1,4 @@
+import { tripVehicle } from "@/lib/fleet";
 import { getDict } from "./i18n";
 import { packageDays } from "./dates";
 import type { Booking, Package, SiteSettings, Vehicle } from "./types";
@@ -50,7 +51,7 @@ export function generateIcsCalendarFeed(params: {
 
   for (const b of activeBookings) {
     const pkg = packages.find((p) => p.id === b.package_id);
-    const veh = vehicles.find((v) => v.id === b.vehicle_id);
+    const veh = tripVehicle(b, vehicles);
     const dtStart = toIcsDate(b.trip_date);
     const dtEnd = addDaysIcs(b.trip_date, packageDays(pkg));
 

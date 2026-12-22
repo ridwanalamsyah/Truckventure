@@ -28,7 +28,7 @@ export function buildCustomerConfirmToAdminWa(params: {
     `• Paket: ${pkg.title_id} (${booking.pax_count} orang)`,
     `• Mobil: ${vehicle.name}`,
     `• Tanggal: ${formatTripDate(booking.trip_date, "id")}`,
-    `• Transfer: ${formatIDR(dueNow)} (${booking.payment_scheme === "dp" ? `DP ${settings.dp_percentage || 30}%` : "lunas"})`,
+    `• Transfer: ${formatIDR(dueNow)} (${booking.payment_scheme === "dp" ? `DP ${settings.dp_percentage || 50}%` : "lunas"})`,
     ``,
     `Mohon dicek ya, terima kasih.`,
   ].join("\n");

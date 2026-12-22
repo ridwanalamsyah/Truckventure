@@ -13,5 +13,5 @@ export const metadata: Metadata = pageMeta(
 
 export default async function Page() {
   const s = (await readDb()).site_settings;
-  return <TermsPage dp={s.dp_percentage || 30} meetingPoint={s.meeting_point_name} tracking={Boolean(s.ga4_id || s.meta_pixel_id || s.tiktok_pixel_id)} />;
+  return <TermsPage dp={s.dp_percentage || 50} meetingPoint={s.meeting_point_name} tracking={Boolean(s.ga4_id || s.meta_pixel_id || s.tiktok_pixel_id)} />;
 }

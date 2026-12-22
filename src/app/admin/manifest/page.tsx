@@ -1,3 +1,4 @@
+import { tripVehicle } from "@/lib/fleet";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -65,7 +66,7 @@ export default async function ManifestPage({ searchParams }: { searchParams: Pro
 
       {trips.map((b) => {
         const pkg = db.packages.find((p) => p.id === b.package_id);
-        const veh = db.vehicles.find((v) => v.id === b.vehicle_id);
+        const veh = tripVehicle(b, db.vehicles);
         const crew = b.crew_id ? db.users_profiles.find((u) => u.id === b.crew_id) : null;
         const people = b.participants ?? [];
         const remaining = Math.max(0, b.total_amount - b.paid_amount);

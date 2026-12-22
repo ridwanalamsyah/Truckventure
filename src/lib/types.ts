@@ -59,6 +59,8 @@ export interface Package {
   sort_order: number;
   badge_id?: string;
   badge_en?: string;
+  /** Convoy trip: one booking takes every car */
+  all_vehicles?: boolean;
 }
 
 export interface Addon {
@@ -110,6 +112,8 @@ export interface Booking {
   booking_code: string;
   package_id: string;
   vehicle_id: string;
+  /** Convoy booking: every car is taken, vehicle_id is only the first one */
+  all_vehicles?: boolean;
   crew_id: string | null;
   trip_date: string; // YYYY-MM-DD
   pax_count: number;

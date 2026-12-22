@@ -5,7 +5,7 @@ import {
   addParticipantInState,
   cleanParticipantInput,
   createBookingAtomic,
-  isDateBlockedForVehicle,
+  isDateBlockedForBooking,
   mutateDb,
   packageDays,
 } from "@/lib/store";
@@ -44,7 +44,7 @@ export async function PATCH(req: NextRequest) {
           booking.status = body.status;
           booking.proof_rejected_reason = null;
           if (body.status === "dp_confirmed") {
-            const dpAmount = Math.round((booking.total_amount * (state.site_settings.dp_percentage || 30)) / 100);
+            const dpAmount = Math.round((booking.total_amount * (state.site_settings.dp_percentage || 50)) / 100);
             booking.paid_amount = Math.max(booking.paid_amount, Number(body.paid_amount || dpAmount));
             booking.hold_expires_at = null;
           } else if (body.status === "paid" || body.status === "completed") {
@@ -99,7 +99,7 @@ export async function PATCH(req: NextRequest) {
 
         if (body.trip_date && /^\d{4}-\d{2}-\d{2}$/.test(body.trip_date) && body.trip_date !== booking.trip_date) {
           const pkg = state.packages.find((p) => p.id === booking.package_id);
-          const check = isDateBlockedForVehicle(state, booking.vehicle_id, body.trip_date, new Date(), {
+          const check = isDateBlockedForBooking(state, booking, body.trip_date, new Date(), {
             days: packageDays(pkg),
             excludeBookingId: booking.id,
           });
@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
       (state) => {
         const b = state.bookings.find((x) => x.id === booking.id)!;
         if (payment === "dp") {
-          const dpPct = state.site_settings.dp_percentage || 30;
+          const dpPct = state.site_settings.dp_percentage || 50;
           b.status = "dp_confirmed";
           b.paid_amount = Math.round((b.total_amount * dpPct) / 100);
           b.hold_expires_at = null;

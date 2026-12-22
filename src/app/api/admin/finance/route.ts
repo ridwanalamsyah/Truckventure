@@ -1,3 +1,4 @@
+import { tripVehicle } from "@/lib/fleet";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canAccessFinance, getCurrentAdminUser } from "@/lib/auth";
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
 
   const rows = db.bookings.map((b) => {
     const pkg = db.packages.find((p) => p.id === b.package_id);
-    const veh = db.vehicles.find((v) => v.id === b.vehicle_id);
+    const veh = tripVehicle(b, db.vehicles);
     const expenses = db.trip_expenses
       .filter((e) => e.booking_id === b.id)
       .reduce((s, e) => s + e.amount, 0);

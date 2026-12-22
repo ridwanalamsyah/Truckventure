@@ -20,7 +20,7 @@ import {
 } from "@/lib/auth";
 import { renderEticketPdfBuffer } from "@/lib/eticket-pdf";
 import { generateIcsCalendarFeed } from "@/lib/ics";
-import { refreshShippedContent } from "@/lib/content-refresh";
+import { applyOfficialTerms, refreshShippedContent } from "@/lib/content-refresh";
 import { createInitialSeed } from "@/lib/seed";
 
 let tmpDbPath = "";
@@ -60,7 +60,7 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
 
     expect(first.booking.status).toBe("pending_payment");
     expect(first.booking.total_amount).toBe(1600000); // Rp 400K / orang × 4
-    expect(first.due_now).toBe(480000); // 30% DP
+    expect(first.due_now).toBe(800000); // 50% DP
 
     // Second attempt 30 mins later on same vehicle & date MUST fail with BookingConflictError
     const t30m = new Date(t0.getTime() + 30 * 60 * 1000);
@@ -128,7 +128,7 @@ describe("TRUCKVENTURE Core Booking & Anti-Double-Booking Engine", () => {
       package_id: "pkg-halfday",
       vehicle_id: "veh-hilux-01",
       trip_date: "2026-12-23",
-      pax_count: 5,
+      pax_count: 4,
       addon_ids: [],
       customer_name: "Tamu Kedua",
       customer_phone: "081233334444",
@@ -429,3 +429,50 @@ describe("One-off refresh of shipped text", () => {
     expect(hilux.plate_number).toBe("D 1 REAL");
   });
 });
+
+describe("Two-car convoy", () => {
+  const book = (over: object) =>
+    createBookingAtomic({
+      package_id: "pkg-custom",
+      vehicle_id: "veh-hilux-01",
+      trip_date: "2027-02-10",
+      pax_count: 6,
+      addon_ids: [],
+      customer_name: "Tamu Konvoi",
+      customer_phone: "081211112222",
+      emergency_contact: "Ibu 081200000000",
+      waiver_signature_url: "Tamu Konvoi",
+      payment_scheme: "dp",
+      ...over,
+    });
+
+  it("takes both cars for both days, and needs both of them free", async () => {
+    const { booking, due_now } = await book({});
+    expect(booking.total_amount).toBe(7900000);
+    expect(due_now).toBe(3950000);
+    for (const vehicle_id of ["veh-hilux-01", "veh-jimny-01"]) {
+      for (const trip_date of ["2027-02-10", "2027-02-11"]) {
+        await expect(book({ package_id: "pkg-halfday", vehicle_id, trip_date, pax_count: 2 })).rejects.toBeInstanceOf(BookingConflictError);
+      }
+    }
+    await book({ package_id: "pkg-halfday", vehicle_id: "veh-jimny-01", trip_date: "2027-02-20", pax_count: 3 });
+    await expect(book({ trip_date: "2027-02-20" })).rejects.toBeInstanceOf(BookingConflictError);
+    await expect(book({ trip_date: "2027-03-10", pax_count: 7 })).rejects.toThrow(/maksimal 6/);
+    await expect(book({ package_id: "pkg-halfday", vehicle_id: "veh-jimny-01", trip_date: "2027-03-10", pax_count: 4 })).rejects.toThrow(/maksimal 3/);
+  });
+
+  it("moves an older site to the confirmed seats, deposit and convoy, keeping its prices", () => {
+    const state = createInitialSeed();
+    for (const v of state.vehicles) v.capacity = 6;
+    state.site_settings.dp_percentage = 30;
+    const old = state.packages.find((p) => p.id === "pkg-custom")!;
+    Object.assign(old, { title_id: "Rute Khusus", all_vehicles: undefined, base_price_weekday: 8000000 });
+    applyOfficialTerms(state);
+    expect(state.vehicles.map((v) => v.capacity)).toEqual([4, 3]);
+    expect(state.site_settings.dp_percentage).toBe(50);
+    expect(old.all_vehicles).toBe(true);
+    expect(old.base_price_weekday).toBe(8000000);
+    expect(state.packages.map((p) => p.max_pax)).toEqual([4, 4, 4, 6]);
+  });
+});
+

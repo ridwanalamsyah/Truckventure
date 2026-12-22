@@ -98,7 +98,7 @@ function CekBookingContent() {
   const dueNow = !bk || !data
     ? 0
     : bk.status === "pending_payment" && bk.payment_scheme === "dp"
-      ? Math.round((bk.total_amount * (data.settings.dp_percentage || 30)) / 100)
+      ? Math.round((bk.total_amount * (data.settings.dp_percentage || 50)) / 100)
       : remaining;
   const paying = bk?.status === "pending_payment" || (bk?.status === "dp_confirmed" && remaining > 0);
   const active = !!bk && !["cancelled", "expired", "completed"].includes(bk.status);

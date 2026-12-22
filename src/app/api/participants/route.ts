@@ -1,3 +1,4 @@
+import { tripVehicle } from "@/lib/fleet";
 import { NextRequest, NextResponse } from "next/server";
 import {
   addParticipantInState,
@@ -31,7 +32,7 @@ function find(state: DatabaseState, token: string): Booking | undefined {
 
 function summary(state: DatabaseState, b: Booking) {
   const pkg = state.packages.find((p) => p.id === b.package_id);
-  const veh = state.vehicles.find((v) => v.id === b.vehicle_id);
+  const veh = tripVehicle(b, state.vehicles);
   const list = b.participants ?? [];
   return {
     booking_code: b.booking_code,

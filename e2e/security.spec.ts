@@ -436,6 +436,6 @@ test("vehicle seats: out of range is refused, the biggest car sets the trip limi
   expect((await set("veh-hilux-01", 20)).status()).toBe(400);
   expect((await set("veh-hilux-01", 5)).status()).toBe(200);
   const { packages } = await (await request.get("/api/catalog")).json();
-  for (const p of packages) expect(p.max_pax).toBe(5);
-  expect((await set("veh-hilux-01", 6)).status()).toBe(200);
+  for (const p of packages) expect(p.max_pax, p.slug).toBe(p.all_vehicles ? 6 : 5);
+  expect((await set("veh-hilux-01", 4)).status()).toBe(200);
 });
