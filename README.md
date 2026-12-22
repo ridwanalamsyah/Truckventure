@@ -36,7 +36,7 @@ Workers tidak punya disk. Tanpa database, form booking, voucher, dan corporate s
    | `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key (rahasia, jangan dipakai di browser) |
    | `ADMIN_SESSION_SECRET` | teks acak ≥ 32 karakter (`openssl rand -hex 32`) |
    | `TV_OWNER_PIN`, `TV_CS_PIN`, `TV_CREW_PIN` | PIN awal 6–8 digit untuk ketiga akun staf |
-4. Build dengan `npx opennextjs-cloudflare build`, deploy dengan `npx opennextjs-cloudflare deploy`. Isi juga `NEXT_PUBLIC_SITE_URL` saat build dengan alamat situs yang baru.
+4. Build dengan `npx opennextjs-cloudflare build`, deploy dengan `npx opennextjs-cloudflare deploy`. Kalau alamat situs berubah, ganti `NEXT_PUBLIC_SITE_URL` di `.env.production`.
 5. Isi rekening, nomor WA, dan titik kumpul di Panel → Konten & pengaturan. Login `/admin` memakai PIN dari langkah 3; PIN demo di atas ditolak di situs live.
 
 Cara kerjanya: seluruh data disimpan sebagai satu dokumen JSONB, dan setiap penulisan memakai *compare-and-swap* pada kolom `version`, jadi dua server yang menerima booking bersamaan tidak bisa sama-sama mengambil slot yang sama. Bukti transfer disimpan di bucket privat dan hanya bisa dibuka staf lewat link bertanda tangan 5 menit. Percobaan login yang gagal juga tercatat di database, jadi kuncinya berlaku di semua server.
