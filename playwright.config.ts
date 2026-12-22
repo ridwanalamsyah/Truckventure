@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end, smoke and security tests against a production build.
  *   npm run build && npm run test:e2e
- * The server gets its own throwaway database (.data/e2e-db.json) and staff PINs,
+ * The server gets its own throwaway database (.data/e2e-db-<port>.json) and staff PINs,
  * so the tests never touch real data.
  */
 const PORT = Number(process.env.E2E_PORT || 3200);
@@ -46,7 +46,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     env: {
-      TRUCKVENTURE_DB_PATH: ".data/e2e-db.json",
+      TRUCKVENTURE_DB_PATH: `.data/e2e-db-${PORT}.json`,
       ADMIN_SESSION_SECRET: "e2e-only-secret-0123456789abcdef0123456789",
       TV_OWNER_PIN: E2E_PINS.owner,
       TV_CS_PIN: E2E_PINS.cs,

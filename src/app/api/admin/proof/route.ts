@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminUser } from "@/lib/auth";
-import { readLocalProof, signedProofUrl } from "@/lib/persistence";
+import { readLocalProof, readStoredProof, signedProofUrl } from "@/lib/persistence";
 
-/** Staff only: redirects to a 5-minute signed link for a receipt in private storage. */
+/** Staff only: a receipt from private storage. */
 export async function GET(req: NextRequest) {
   const user = await getCurrentAdminUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -13,6 +13,12 @@ export async function GET(req: NextRequest) {
     const types: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", pdf: "application/pdf" };
     return new NextResponse(new Uint8Array(local), {
       headers: { "Content-Type": types[ext] || "application/octet-stream", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  }
+  const stored = await readStoredProof(ref);
+  if (stored) {
+    return new NextResponse(stored.data, {
+      headers: { "Content-Type": stored.mime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
     });
   }
   const url = await signedProofUrl(ref);

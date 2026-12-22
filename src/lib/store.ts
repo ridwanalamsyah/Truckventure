@@ -34,7 +34,8 @@ const ACTIVE_HOLD_STATUSES: BookingStatus[] = [
 
 const HOLD_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
 
-// In-process serialized lock so concurrent booking requests cannot race
+// Lock for the file database, so concurrent booking requests cannot race. Not used online:
+// Workers must not wait on a promise that belongs to another request, and the save is atomic there
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 function withLock<T>(fn: () => T | Promise<T>): Promise<T> {
@@ -123,13 +124,13 @@ function hydrate(parsed: Partial<DatabaseState> | null): { state: DatabaseState;
 }
 
 /**
- * Runs `fn` against the latest state and saves it. In Supabase mode the save is a
+ * Runs `fn` against the latest state and saves it. Online the save is a
  * compare-and-swap: if another instance wrote in between, the work is redone on fresh data,
  * so availability checks inside `fn` always see every other booking.
  */
 async function transact<T>(fn: (state: DatabaseState) => T, shouldSave: (result: T) => boolean = () => true): Promise<T> {
-  return withLock(async () => {
-    const store = backend();
+  const store = backend();
+  const work = async () => {
     for (let attempt = 0; attempt < 6; attempt++) {
       const snap = await store.load();
       const { state, changed } = hydrate(snap.state);
@@ -139,7 +140,8 @@ async function transact<T>(fn: (state: DatabaseState) => T, shouldSave: (result:
       await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
     }
     throw new Error("Sistem sedang sibuk. Coba lagi sebentar.");
-  });
+  };
+  return store.kind === "file" ? withLock(work) : work();
 }
 
 export async function readDb(): Promise<DatabaseState> {
@@ -148,7 +150,8 @@ export async function readDb(): Promise<DatabaseState> {
   const { state, changed } = hydrate(snap.state);
   if (changed) {
     // Persist migrations once; if someone else wrote first, theirs already has them
-    await withLock(() => store.save(state, snap.version)).catch(() => false);
+    const save = () => store.save(state, snap.version);
+    await (store.kind === "file" ? withLock(save) : save()).catch(() => false);
   }
   return state;
 }

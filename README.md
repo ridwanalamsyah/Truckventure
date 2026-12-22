@@ -25,23 +25,23 @@ Pakai kode booking dan 4 digit akhir nomor WA dari salah satu booking contoh di 
 
 ## Go-live di Cloudflare (wajib sebelum terima booking sungguhan)
 
-Workers tidak punya disk. Tanpa database, form booking, voucher, dan corporate sengaja menolak kiriman (503) supaya tidak ada booking yang hilang setelah tamu transfer.
+Semuanya ada di satu akun Cloudflare: situs, database, dan bukti transfer. Database-nya adalah Durable Object dengan penyimpanan SQLite (`worker/store.ts`), dibuat otomatis saat deploy pertama.
 
-1. Buat project di [supabase.com](https://supabase.com) (region Singapore).
-2. Buka **SQL Editor**, jalankan isi `supabase/migrations/0004_app_state.sql` (tabel `app_state` + bucket privat `payment-proofs`).
-3. Di Cloudflare → Workers & Pages → `truckventure` → Settings → Variables and Secrets, isi sebagai *Secret*:
+1. Di Cloudflare → Workers & Pages → `truckventure` → Settings → Variables and Secrets, isi sebagai *Secret*:
    | Nama | Isi |
    | :--- | :--- |
-   | `SUPABASE_URL` | Project URL (Supabase → Settings → API) |
-   | `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key (rahasia, jangan dipakai di browser) |
    | `ADMIN_SESSION_SECRET` | teks acak ≥ 32 karakter (`openssl rand -hex 32`) |
    | `TV_OWNER_PIN`, `TV_CS_PIN`, `TV_CREW_PIN` | PIN awal 6–8 digit untuk ketiga akun staf |
-4. Build dengan `npx opennextjs-cloudflare build`, deploy dengan `npx opennextjs-cloudflare deploy`. Kalau alamat situs berubah, ganti `NEXT_PUBLIC_SITE_URL` di `.env.production`.
-5. Isi rekening, nomor WA, dan titik kumpul di Panel → Konten & pengaturan. Login `/admin` memakai PIN dari langkah 3; PIN demo di atas ditolak di situs live.
+2. Push ke `main` otomatis membangun dan menayangkan situs. Manual: `npx opennextjs-cloudflare build`, lalu `npx wrangler deploy`. Kalau alamat situs berubah, ganti `NEXT_PUBLIC_SITE_URL` di `.env.production`.
+3. Isi rekening, nomor WA, dan titik kumpul di Panel → Konten & pengaturan. Login `/admin` memakai PIN dari langkah 1; PIN demo di atas ditolak di situs live.
 
-Cara kerjanya: seluruh data disimpan sebagai satu dokumen JSONB, dan setiap penulisan memakai *compare-and-swap* pada kolom `version`, jadi dua server yang menerima booking bersamaan tidak bisa sama-sama mengambil slot yang sama. Bukti transfer disimpan di bucket privat dan hanya bisa dibuka staf lewat link bertanda tangan 5 menit. Percobaan login yang gagal juga tercatat di database, jadi kuncinya berlaku di semua server.
+Cara kerjanya: setiap penulisan memakai *compare-and-swap* pada nomor versi, jadi dua booking yang masuk bersamaan tidak bisa sama-sama mengambil slot yang sama. Bukti transfer hanya bisa dibuka staf yang login. Kalau binding database tidak ada, form booking, voucher, dan corporate menolak kiriman (503) supaya tidak ada booking yang hilang setelah tamu transfer.
 
-File `0001`–`0003` adalah skema relasional untuk tahap berikutnya dan belum dipakai aplikasi.
+**Backup:** Panel → Keuangan → *Unduh backup* menyimpan semua booking, tamu, pembayaran, dan pengaturan sebagai file JSON (tanpa PIN, tanpa gambar bukti transfer). Unduh berkala.
+
+**Pindahan dari Supabase:** saat database Cloudflare masih kosong dan `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` terpasang, data dan bukti transfer lama disalin sekali secara otomatis (log: `Moved the database from Supabase`). Supabase hanya dibaca. Setelah itu kedua secret boleh dihapus. Jangan pernah menambah migrasi `deleted_classes` untuk `TruckventureStore` di `wrangler.jsonc`: itu menghapus semua booking.
+
+File di `supabase/migrations` berasal dari hosting lama dan tidak dipakai di Cloudflare.
 
 ## Aset Brand & Foto Lapangan Asli
 

@@ -1,10 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "truckventure",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // The database: a Durable Object with SQLite storage (worker/store.ts). Never add a
+  // "deleted_classes" migration for it, that would erase every booking.
+  "durable_objects": { "bindings": [{ "name": "TV_STORE", "class_name": "TruckventureStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TruckventureStore"] }],
   "vars": { "EPHEMERAL_DISK": "1" },
   "minify": true,
   "observability": { "enabled": true }

@@ -1,16 +1,19 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { DatabaseState } from "./types";
 
 /**
  * Where the app's state lives.
  *
- * - With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, the whole state is one JSONB row
- *   in `public.app_state` (see supabase/migrations/0004_app_state.sql). Every write is a
- *   compare-and-swap on `version`, so two serverless instances can never both book the
- *   same slot: the loser re-reads and re-checks.
- * - Otherwise a JSON file (.data/ locally, a throwaway one when EPHEMERAL_DISK=1).
+ * - On Cloudflare: a Durable Object with SQLite storage (worker/store.ts). Every write is a
+ *   compare-and-swap on `version`, so two requests can never both book the same slot: the
+ *   loser re-reads and re-checks. Receipts are stored in the same object.
+ * - With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and no Durable Object: one JSONB row in
+ *   `public.app_state`. This is where the live data came from: an empty Durable Object copies
+ *   it over once, and Supabase is not written to after that.
+ * - Otherwise a JSON file (.data/ locally).
  */
 
 export interface Snapshot {
@@ -19,7 +22,7 @@ export interface Snapshot {
 }
 
 export interface Backend {
-  kind: "supabase" | "file";
+  kind: "cloudflare" | "supabase" | "file";
   load(): Promise<Snapshot>;
   /** Writes if the stored version is still `version`. Returns false on a conflict. */
   save(state: DatabaseState, version: number): Promise<boolean>;
@@ -31,8 +34,27 @@ function supabaseEnv() {
   return url && key ? { url, key } : null;
 }
 
+/** The methods of TruckventureStore, called over RPC. */
+interface StoreStub {
+  load(): Promise<{ json: string | null; version: number }>;
+  save(json: string, version: number): Promise<boolean>;
+  putProof(name: string, mime: string, data: ArrayBuffer): Promise<void>;
+  getProof(name: string): Promise<{ mime: string; data: ArrayBuffer } | null>;
+}
+
+function cloudflareStore(): StoreStub | null {
+  if (process.env.EPHEMERAL_DISK !== "1") return null;
+  try {
+    const env = getCloudflareContext().env as { TV_STORE?: { idFromName(n: string): unknown; get(id: unknown, o?: unknown): StoreStub } };
+    // The hint places the object near Indonesia when it is first created
+    return env.TV_STORE ? env.TV_STORE.get(env.TV_STORE.idFromName("main"), { locationHint: "apac" }) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function remoteStorageEnabled(): boolean {
-  return supabaseEnv() !== null;
+  return cloudflareStore() !== null || supabaseEnv() !== null;
 }
 
 /**
@@ -44,7 +66,7 @@ export function storageMissing(): boolean {
 }
 
 export function storageMissingResponse(): Response {
-  console.error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set: guest form refused.");
+  console.error("No TV_STORE binding and no Supabase keys: guest form refused.");
   return Response.json({ error: "Form ini sedang tidak bisa dipakai. Hubungi kami lewat WhatsApp ya." }, { status: 503 });
 }
 
@@ -95,6 +117,41 @@ const supabaseBackend = (url: string, key: string): Backend => ({
   },
 });
 
+/** Copies the receipts that a Supabase snapshot points at. One that fails stays readable there. */
+async function copyProofs(store: StoreStub, url: string, key: string, state: DatabaseState) {
+  const names = new Set([...JSON.stringify(state).matchAll(/"storage:([\w.-]+)"/g)].map((m) => m[1]));
+  for (const name of names) {
+    try {
+      const res = await fetch(`${url}/storage/v1/object/${PROOF_BUCKET}/${name}`, { headers: headers(key), cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      await store.putProof(name, res.headers.get("content-type") || "application/octet-stream", await res.arrayBuffer());
+    } catch (err) {
+      console.error(`Receipt ${name} was not copied from Supabase.`, err);
+    }
+  }
+}
+
+const cloudflareBackend = (store: StoreStub): Backend => ({
+  kind: "cloudflare",
+  async load() {
+    let snap = await store.load();
+    const old = supabaseEnv();
+    if (snap.json === null && old) {
+      // First run after the move. If Supabase cannot be read this throws, on purpose: starting
+      // over with demo data would hide every real booking.
+      const { state } = await supabaseBackend(old.url, old.key).load();
+      if (state) {
+        await copyProofs(store, old.url, old.key, state);
+        await store.save(JSON.stringify(state), 0);
+        console.log(`Moved the database from Supabase: ${state.bookings.length} bookings.`);
+        snap = await store.load();
+      }
+    }
+    return { state: snap.json === null ? null : (JSON.parse(snap.json) as DatabaseState), version: snap.version };
+  },
+  save: (state, version) => store.save(JSON.stringify(state), version),
+});
+
 function filePath(): string {
   if (process.env.TRUCKVENTURE_DB_PATH) return process.env.TRUCKVENTURE_DB_PATH;
   if (process.env.EPHEMERAL_DISK === "1") return path.join(os.tmpdir(), "truckventure-db.json");
@@ -118,17 +175,24 @@ const fileBackend: Backend = {
 };
 
 export function backend(): Backend {
+  const store = cloudflareStore();
+  if (store) return cloudflareBackend(store);
   const env = supabaseEnv();
   return env ? supabaseBackend(env.url, env.key) : fileBackend;
 }
 
-/* ---------- Payment proofs in Supabase Storage (private bucket) ---------- */
+/* ---------- Payment proofs (always private) ---------- */
 
 export const PROOF_BUCKET = "payment-proofs";
 export const STORAGE_PREFIX = "storage:";
 
-/** Uploads a receipt and returns a `storage:<path>` reference, or null without Supabase. */
+/** Uploads a receipt and returns a `storage:<path>` reference, or null when there is only a local disk. */
 export async function uploadProof(name: string, data: Buffer, mime: string): Promise<string | null> {
+  const store = cloudflareStore();
+  if (store) {
+    await store.putProof(name, mime, new Uint8Array(data).buffer);
+    return `${STORAGE_PREFIX}${name}`;
+  }
   const env = supabaseEnv();
   if (!env) return null;
   const res = await fetch(`${env.url}/storage/v1/object/${PROOF_BUCKET}/${name}`, {
@@ -157,6 +221,12 @@ export function readLocalProof(ref: string): Buffer | null {
   if (!/^[\w-]+\.[a-z]+$/.test(name)) return null;
   const p = path.join(path.dirname(filePath()), "proofs", name);
   return fs.existsSync(p) ? fs.readFileSync(p) : null;
+}
+
+/** A receipt kept on Cloudflare, or null. */
+export async function readStoredProof(ref: string): Promise<{ mime: string; data: ArrayBuffer } | null> {
+  if (!ref.startsWith(STORAGE_PREFIX)) return null;
+  return (await cloudflareStore()?.getProof(ref.slice(STORAGE_PREFIX.length))) ?? null;
 }
 
 /** Short-lived link so staff can open a private receipt. */

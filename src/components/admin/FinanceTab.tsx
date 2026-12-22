@@ -25,9 +25,14 @@ export function FinanceTab({ data, actions }: { data: OverviewData; actions: Adm
         title="Keuangan & audit"
         sub="Omzet dihitung dari pembayaran yang sudah diverifikasi."
         action={
-          <a href="/api/admin/finance?format=csv" className={`${smallBtn} bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}>
-            <Download className="h-4 w-4" /> Export CSV
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/admin/finance?format=csv" className={`${smallBtn} bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}>
+              <Download className="h-4 w-4" /> Export CSV
+            </a>
+            <a href="/api/admin/backup" className={`${smallBtn} bg-[var(--tv-surface)] text-[var(--tv-ink)] ring-1 ring-inset ring-[var(--tv-border-strong)]`}>
+              <Download className="h-4 w-4" /> Unduh backup
+            </a>
+          </div>
         }
       />
 

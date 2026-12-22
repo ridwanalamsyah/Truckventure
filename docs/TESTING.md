@@ -1,7 +1,7 @@
 # Pengujian Truckventure
 
 Semua tes browser jalan terhadap build produksi (`next start`) dengan database sementara
-(`.data/e2e-db.json`) dan PIN staf khusus tes, jadi data asli tidak pernah tersentuh.
+(`.data/e2e-db-<port>.json`) dan PIN staf khusus tes, jadi data asli tidak pernah tersentuh.
 
 ```bash
 npm run build
@@ -40,9 +40,9 @@ navigasi keyboard.
 |---|---|---|
 | Lighthouse (mobile, jaringan lambat simulasi) | `npx lighthouse http://localhost:3300/` | Performa 92–98, Aksesibilitas 100, Best practices 100, SEO 100 |
 | Lonjakan | `e2e/load.spec.ts` | 200 request sekaligus, 0 error server |
-| Load + stress | `npm run test:load` (build lokal di port 3300) | Satu server kecil ± 130 halaman/detik; di atas ± 100 pengunjung bersamaan respon melambat tapi tidak error 5xx. Vercel menambah server otomatis |
+| Load + stress | `npm run test:load` (build lokal di port 3300) | Satu server kecil ± 130 halaman/detik; di atas ± 100 pengunjung bersamaan respon melambat tapi tidak error 5xx. Cloudflare menjalankan salinan tambahan otomatis |
 
-Load test menolak jalan ke situs live, supaya tidak membebani Supabase dan hosting sungguhan.
+Load test menolak jalan ke situs live, supaya tidak membebani database dan hosting sungguhan.
 
 ## 5. Keamanan
 

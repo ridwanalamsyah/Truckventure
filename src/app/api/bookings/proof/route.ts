@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachPaymentProof, readDb } from "@/lib/store";
-import { saveLocalProof, uploadProof } from "@/lib/persistence";
+import { saveLocalProof, storageMissing, storageMissingResponse, uploadProof } from "@/lib/persistence";
 import { clientIp, phoneMatchesLast4, randomToken, rateLimit, sniffProofType, tooMany } from "@/lib/security";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -10,6 +10,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
  * the WhatsApp number used to book, and the file must really be an image or PDF.
  */
 export async function POST(req: NextRequest) {
+  if (storageMissing()) return storageMissingResponse();
   const limit = rateLimit(`proof:${clientIp(req)}`, 10, 10 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
 
@@ -49,14 +50,9 @@ export async function POST(req: NextRequest) {
     }
 
     const fileName = `proof-${randomToken(12)}${kind.ext}`;
-    // Supabase Storage (private bucket) when configured
+    // Private storage on Cloudflare, a local file in development
     let proofUrl = await uploadProof(fileName, buffer, kind.mime);
-    if (!proofUrl && process.env.EPHEMERAL_DISK === "1") {
-      // Serverless disk is not kept between requests: store the receipt inline with the payment
-      proofUrl = `data:${kind.mime};base64,${buffer.toString("base64")}`;
-    } else if (!proofUrl) {
-      proofUrl = saveLocalProof(fileName, buffer);
-    }
+    if (!proofUrl) proofUrl = saveLocalProof(fileName, buffer);
 
     const updated = await attachPaymentProof({
       booking_code: bookingCode,

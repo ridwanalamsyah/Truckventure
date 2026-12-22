@@ -33,6 +33,7 @@ test.describe("staff area without a session", () => {
   const calls: [string, string][] = [
     ["GET", "/api/admin/overview"],
     ["GET", "/api/admin/finance"],
+    ["GET", "/api/admin/backup"],
     ["POST", "/api/admin/finance"],
     ["PATCH", "/api/admin/bookings"],
     ["POST", "/api/admin/bookings"],
@@ -52,6 +53,16 @@ test.describe("staff area without a session", () => {
       expect(res.status()).toBe(401);
     });
   }
+
+  test("the backup is for the owner only and carries no PINs or secrets", async ({ request }) => {
+    const cs = await request.get("/api/admin/backup", { headers: { cookie: await login(request, "cs") } });
+    expect(cs.status()).toBe(403);
+    const res = await request.get("/api/admin/backup", { headers: { cookie: await login(request, "owner") } });
+    expect(res.status()).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text).bookings.length).toBeGreaterThan(0);
+    for (const secret of ["scrypt:", "session_secret", "calendar_feed_token", "\"pin"]) expect(text).not.toContain(secret);
+  });
 
   test("a forged session cookie is refused", async ({ request }) => {
     const payload = Buffer.from(JSON.stringify({ userId: "usr-owner-01", role: "owner", iat: Date.now(), exp: Date.now() + 1e9 })).toString("base64url");

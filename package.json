@@ -11,8 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=api --project=mobile --project=desktop --project=visual",
     "test:security": "playwright test security load --project=api",
-    "test:all": "tsc --noEmit && vitest run && next build && npm run test:e2e",
-    "typecheck": "tsc --noEmit",
+    "test:all": "npm run typecheck && vitest run && next build && npm run test:e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "test:a11y": "playwright test a11y",
     "test:seo": "playwright test seo --project=api",
     "test:visual": "playwright test --project=visual",
@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.1.4",
