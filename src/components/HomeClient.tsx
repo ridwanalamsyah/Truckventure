@@ -14,8 +14,8 @@ export function HomeClient({ packages, vehicles, reviews }: { packages: Package[
   return (
     <div>
       <HeroSlides />
-      <WhySection />
       <PackagesTeaser packages={packages} />
+      <WhySection />
       <PhotosSection />
       <FleetTeaser vehicles={vehicles} />
       <StoriesSection reviews={reviews} />

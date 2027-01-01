@@ -535,6 +535,9 @@ img[src*="hilux_official"] {
 .tv-car-jimny {
   width: calc(var(--car-w) * 0.72);
 }
+.tv-car-jangkrik {
+  width: calc(var(--car-w) * 0.78);
+}
 .tv-car-body {
   transform-origin: 78% 100%;
 }

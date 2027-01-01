@@ -80,6 +80,8 @@ const TRIP_PHOTOS = {
   sungai: [1080, 784],
   curug: [1080, 766],
   senja: [1080, 790],
+  "pangalengan-waraas": [1080, 675],
+  "pangalengan-danau": [1080, 675],
 } as const;
 export type TripPhoto = keyof typeof TRIP_PHOTOS;
 
@@ -90,8 +92,10 @@ export function tripPhoto(name: TripPhoto) {
 }
 
 export function packagePhoto(packageId: string): TripPhoto {
+  if (packageId === "pkg-waraas-jimny") return "pangalengan-waraas";
+  if (packageId === "pkg-cibugel") return "kebun-teh";
   if (packageId === "pkg-halfday") return "sungai";
   if (packageId === "pkg-fullday") return "curug";
-  if (packageId === "pkg-2d1n") return "senja";
-  return "kebun-teh";
+  if (packageId === "pkg-2d1n") return "pangalengan-danau";
+  return "sungai";
 }

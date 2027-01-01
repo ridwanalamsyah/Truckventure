@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useLocale } from "../LocaleProvider";
 import { fmt, localizeDuration } from "@/lib/i18n";
+import { packagePhoto, tripPhoto } from "@/lib/media";
 import { fromPrice, shortIDR, unitSuffix } from "@/lib/pricing";
 import type { Package } from "@/lib/types";
 
@@ -28,25 +29,40 @@ export function PackageCards({ packages }: { packages: Package[] }) {
 
   return (
     <>
-      <ul className="tv-rail md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-4">
+      <ul className="tv-rail md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-3">
         {packages.map((pkg) => {
           const title = locale === "en" ? pkg.title_en : pkg.title_id;
+          const summary = locale === "en" ? pkg.summary_en : pkg.summary_id;
           const badge = locale === "en" ? pkg.badge_en : pkg.badge_id;
           return (
-            <li key={pkg.id} className="w-[80%] max-w-[320px] md:w-auto md:max-w-none">
-              <article className="flex h-full min-h-[240px] flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
+            <li key={pkg.id} className="w-[84%] max-w-[340px] md:w-auto md:max-w-none">
+              <article className="flex h-full flex-col overflow-hidden rounded-[14px] bg-[var(--tv-canvas)] ring-1 ring-inset ring-[var(--tv-border)]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--tv-surface-warm)]">
+                  <img
+                    {...tripPhoto(packagePhoto(pkg.id))}
+                    sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 84vw"
+                    loading="lazy"
+                    alt={title}
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                  {badge && (
+                    <span className="absolute left-3 top-3 rounded-full bg-[rgba(22,26,24,0.78)] px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#F8F6F1] backdrop-blur-sm">
+                      {badge}
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-1 flex-col p-5">
-                  {badge && <span className="tv-chip mb-4 self-start">{badge}</span>}
                   <h3 className="text-[17px] font-medium leading-snug tracking-[-0.01em] text-[var(--tv-ink)]">{title}</h3>
                   <p className="tv-meta mt-1">
                     {localizeDuration(pkg.duration_label, locale)} · {fmt(ps.guestsMax, { n: pkg.max_pax })}
                   </p>
-                  <p className="mt-auto flex items-baseline gap-1.5 pt-3">
-                    <span className="text-[13px] text-[var(--tv-ink-muted)]">{t.pages.from}</span>
+                  <p className="tv-body mt-2.5 line-clamp-3 text-[13.5px] leading-relaxed">{summary}</p>
+                  <p className="mt-auto flex items-baseline gap-1.5 pt-4">
+                    <span className="text-[12.5px] text-[var(--tv-ink-muted)]">{t.pages.from}</span>
                     <span className="tv-num text-[19px] font-medium text-[var(--tv-ink)]">
                       {shortIDR(fromPrice(pkg), locale)}
                     </span>
-                    <span className="text-[13px] text-[var(--tv-ink-muted)]">{unitSuffix(pkg, locale)}</span>
+                    <span className="text-[12.5px] text-[var(--tv-ink-muted)]">{unitSuffix(pkg, locale)}</span>
                   </p>
                   <div className="mt-4 flex items-center gap-2">
                     <Link
@@ -54,7 +70,7 @@ export function PackageCards({ packages }: { packages: Package[] }) {
                       className="tv-btn tv-btn-primary tv-btn-sm flex-1"
                       aria-label={`${ps.select}: ${title}`}
                     >
-                      {locale === "en" ? "Book" : "Pilih"}
+                      {locale === "en" ? "Select Trip" : "Pilih Trip"}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                     <button
@@ -111,7 +127,15 @@ export function PackageCards({ packages }: { packages: Package[] }) {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="tv-body mt-3 text-[15px]">{locale === "en" ? sheet.summary_en : sheet.summary_id}</p>
+              <div className="mt-4 overflow-hidden rounded-[12px]">
+                <img
+                  {...tripPhoto(packagePhoto(sheet.id))}
+                  sizes="600px"
+                  alt={locale === "en" ? sheet.title_en : sheet.title_id}
+                  className="aspect-[16/9] w-full object-cover"
+                />
+              </div>
+              <p className="tv-body mt-4 text-[15px]">{locale === "en" ? sheet.summary_en : sheet.summary_id}</p>
 
               <dl className="mt-5 grid grid-cols-2 gap-3">
                 {[

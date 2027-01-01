@@ -8,7 +8,7 @@ import { FLEET_IMAGES, optimized } from "@/lib/media";
  * the footer text, with the Hilux & Jimny convoy rolling in along a rugged offroad dirt trail.
  */
 
-type CarId = "hilux" | "jimny";
+type CarId = "hilux" | "jimny" | "jimny_jangkrik";
 
 const VB_W = 1440;
 const VB_H = 420;
@@ -97,8 +97,8 @@ function pine(x: number, y: number, h: number) {
 
 // ---------- copy ----------
 const COPY = {
-  id: { sceneLabel: "Ilustrasi dataran tinggi Bandung dengan Hilux dan Jimny Truckventure di jalur offroad" },
-  en: { sceneLabel: "Illustration of the Bandung highlands with the Truckventure Hilux and Jimny on an offroad trail" },
+  id: { sceneLabel: "Ilustrasi dataran tinggi Bandung dengan konvoi Hilux, Jimny, dan Jimny Jangkrik Truckventure di jalur offroad" },
+  en: { sceneLabel: "Illustration of the Bandung highlands with the Truckventure Hilux, Jimny and Jimny Jangkrik convoy on an offroad trail" },
 } as const;
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -112,7 +112,7 @@ export function HighlandScene({
 }) {
   const c = COPY[locale];
   const stageRef = useRef<HTMLDivElement>(null);
-  const carRefs = useRef<Record<CarId, HTMLDivElement | null>>({ hilux: null, jimny: null });
+  const carRefs = useRef<Record<CarId, HTMLDivElement | null>>({ hilux: null, jimny: null, jimny_jangkrik: null });
   const layerRefs = useRef<(SVGGElement | null)[]>([]);
   const lead = useRef(0);
   const pointer = useRef(0);
@@ -126,10 +126,19 @@ export function HighlandScene({
     const W = stageRef.current?.clientWidth ?? 1200;
     const wh = carRefs.current.hilux?.offsetWidth ?? 240;
     const wj = carRefs.current.jimny?.offsetWidth ?? 172;
-    const gap = Math.max(14, W * 0.02);
-    const total = wj + gap + wh;
-    const start = W < 640 ? (W - total) / 2 : W * 0.72 - total;
-    return { W, wh, wj, jimny: start, hilux: start + wj + gap };
+    const wjk = carRefs.current.jimny_jangkrik?.offsetWidth ?? 186;
+    const gap = Math.max(10, W * 0.018);
+    const total = wjk + gap + wj + gap + wh;
+    const start = W < 640 ? Math.max(8, (W - total) / 2) : W * 0.78 - total;
+    return {
+      W,
+      wh,
+      wj,
+      wjk,
+      jimny_jangkrik: start,
+      jimny: start + wjk + gap,
+      hilux: start + wjk + gap + wj + gap,
+    };
   }, []);
 
   const paint = useCallback((id: CarId, x: number, driving: boolean) => {
@@ -153,6 +162,7 @@ export function HighlandScene({
 
   const parkAll = useCallback(() => {
     const L = layout();
+    paint("jimny_jangkrik", L.jimny_jangkrik, false);
     paint("jimny", L.jimny, false);
     paint("hilux", L.hilux, false);
     lead.current = L.hilux;
@@ -166,20 +176,27 @@ export function HighlandScene({
       return;
     }
     const L = layout();
-    const from = { hilux: -L.wh - 40, jimny: -L.wh - L.wj - 120 };
+    const from = {
+      hilux: -L.wh - 40,
+      jimny: -L.wh - L.wj - 110,
+      jimny_jangkrik: -L.wh - L.wj - L.wjk - 180,
+    };
     const t0 = performance.now();
-    const ms = 2300;
+    const ms = 2400;
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / ms);
       const e = easeOut(k);
-      const kj = easeOut(Math.min(1, Math.max(0, (now - t0 - 160) / (ms - 160))));
+      const kj = easeOut(Math.min(1, Math.max(0, (now - t0 - 150) / (ms - 150))));
+      const kjk = easeOut(Math.min(1, Math.max(0, (now - t0 - 300) / (ms - 300))));
       const xh = from.hilux + (L.hilux - from.hilux) * e;
       const xj = from.jimny + (L.jimny - from.jimny) * kj;
+      const xjk = from.jimny_jangkrik + (L.jimny_jangkrik - from.jimny_jangkrik) * kjk;
       paint("hilux", xh, k < 1);
       paint("jimny", xj, kj < 1);
+      paint("jimny_jangkrik", xjk, kjk < 1);
       lead.current = xh;
       paintRidges();
-      if (k < 1 || kj < 1) requestAnimationFrame(step);
+      if (k < 1 || kj < 1 || kjk < 1) requestAnimationFrame(step);
       else done.current = true;
     };
     requestAnimationFrame(step);
@@ -312,11 +329,17 @@ export function HighlandScene({
           ))}
         </svg>
 
-        {(["hilux", "jimny"] as CarId[]).map((id) => (
+        {(["hilux", "jimny", "jimny_jangkrik"] as CarId[]).map((id) => (
           <div
             key={id}
             ref={(el) => { carRefs.current[id] = el; }}
-            className={`tv-car absolute left-0 mix-blend-multiply ${id === "hilux" ? "tv-car-hilux" : "tv-car-jimny"}`}
+            className={`tv-car absolute left-0 mix-blend-multiply ${
+              id === "hilux"
+                ? "tv-car-hilux"
+                : id === "jimny"
+                  ? "tv-car-jimny"
+                  : "tv-car-jangkrik"
+            }`}
             style={{ visibility: "hidden" }}
             data-driving="false"
           >

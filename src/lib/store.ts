@@ -105,6 +105,11 @@ function ensureSecrets(state: DatabaseState): boolean {
     done.push("add-jimny-jangkrik");
     changed = true;
   }
+  if (!done.includes("trip-destinations-v1")) {
+    state.packages = createInitialSeed().packages;
+    done.push("trip-destinations-v1");
+    changed = true;
+  }
   const tok = state.site_settings?.calendar_feed_token;
   if (state.site_settings && (!tok || tok === LEGACY_CALENDAR_TOKEN)) {
     state.site_settings.calendar_feed_token = randomToken();

@@ -52,8 +52,8 @@ export const DICT = {
       items: ["Jalur sungai di tengah hutan", "Curug kecil di tengah hutan", "Sore di tempat camping"],
     },
     packagesSection: {
-      title: "Pilih trip",
-      sub: "Harga per orang. Mobilnya tetap hanya untuk rombongan Anda.",
+      title: "Mau trip ke mana?",
+      sub: "Pilih destinasi dulu — foto, rute, mobil, dan harga menyesuaikan masing-masing trip. Semua tetap privat untuk rombongan Anda.",
       weekday: "Weekday",
       customNote: "Rombongan lebih besar, prewedding, atau mau rute sendiri?",
       guestsMax: "Maks {n} orang",
@@ -130,8 +130,8 @@ export const DICT = {
       wa: "Tanya lewat WhatsApp",
     },
     pages: {
-      paket: { title: "Paket trip", sub: "Harga per orang, kecuali Konvoi Dua Mobil yang dihitung per rombongan. BBM dan driver sudah termasuk." },
-      armada: { title: "Armada", sub: "Dua mobil 4x4. Pilih sesuai jumlah orang dan barang bawaan." },
+      paket: { title: "Destinasi & paket trip", sub: "Pilih rute dulu — harga menyesuaikan destinasi dan durasi. Mobil 4x4, driver, dan BBM sudah termasuk." },
+      armada: { title: "Armada", sub: "Tiga mobil 4x4: Hilux Double Cab, Suzuki Jimny, dan Jimny Jangkrik LJ80. Pilih sesuai rute dan jumlah peserta." },
       faq: { title: "Pertanyaan umum", sub: "Soal pembayaran, cuaca, ganti tanggal, dan barang bawaan." },
       seeAll: "Bandingkan semua paket",
       from: "mulai",
