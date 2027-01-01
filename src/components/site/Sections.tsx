@@ -126,7 +126,7 @@ export function FleetTeaser({ vehicles }: { vehicles: Vehicle[] }) {
             </Link>
           }
         />
-        <ul className="mt-6 grid grid-cols-2 gap-3 md:mt-10 md:gap-5">
+        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3 md:mt-10 md:gap-5">
           {vehicles.map((v) => (
             <li key={v.id}>
               <div className="flex aspect-[16/11] items-end justify-center rounded-[14px] bg-[var(--tv-surface-warm)] px-3 pb-3 md:aspect-[16/7] md:px-8 md:pb-6">
@@ -210,7 +210,7 @@ export function FleetSection({ vehicles, withHead = true }: { vehicles: Vehicle[
       <div className="tv-container">
         {withHead && <SectionHead title={t.fleet.title} />}
 
-        <ul className={`grid gap-12 md:grid-cols-2 ${withHead ? "mt-8 md:mt-16" : ""}`}>
+        <ul className={`grid gap-10 md:grid-cols-3 ${withHead ? "mt-8 md:mt-16" : ""}`}>
           {vehicles.map((v, i) => {
             return (
               <Reveal as="li" key={v.id} delay={i * 100}>

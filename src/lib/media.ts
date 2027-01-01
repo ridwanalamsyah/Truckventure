@@ -38,16 +38,20 @@ export const HERO_PHOTO: ScenePhoto = {
 export const FLEET_IMAGES = {
   hilux: "/media/hilux_official.png",
   jimny: "/media/jimny_official.png",
+  jimny_jangkrik: "/media/jimny_jangkrik_official.png",
 } as const;
 
 export function fleetImageFor(vehicleId: string): string {
-  return vehicleId.includes("jimny") ? FLEET_IMAGES.jimny : FLEET_IMAGES.hilux;
+  if (vehicleId.includes("jangkrik")) return FLEET_IMAGES.jimny_jangkrik;
+  if (vehicleId.includes("jimny")) return FLEET_IMAGES.jimny;
+  return FLEET_IMAGES.hilux;
 }
 
 /** Pixel size of each local image, so pages can reserve space before it loads. */
 const SIZES: Record<string, [number, number]> = {
   "/media/hilux_official.png": [840, 360],
   "/media/jimny_official.png": [690, 370],
+  "/media/jimny_jangkrik_official.png": [840, 440],
   "/brand/logo_e_mark.png": [448, 421],
   "/brand/logo_e_outro.png": [600, 562],
 };

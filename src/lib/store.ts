@@ -94,6 +94,17 @@ function ensureSecrets(state: DatabaseState): boolean {
     done.push("official-terms");
     changed = true;
   }
+  if (!done.includes("add-jimny-jangkrik")) {
+    const exists = state.vehicles?.some((v) => v.id === "veh-jimny-jangkrik-01");
+    if (!exists) {
+      const seedVehicle = createInitialSeed().vehicles.find((v) => v.id === "veh-jimny-jangkrik-01");
+      if (seedVehicle) {
+        state.vehicles = [...(state.vehicles ?? []), seedVehicle];
+      }
+    }
+    done.push("add-jimny-jangkrik");
+    changed = true;
+  }
   const tok = state.site_settings?.calendar_feed_token;
   if (state.site_settings && (!tok || tok === LEGACY_CALENDAR_TOKEN)) {
     state.site_settings.calendar_feed_token = randomToken();

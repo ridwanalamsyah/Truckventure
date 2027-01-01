@@ -90,6 +90,20 @@ export function createInitialSeed(): DatabaseState {
         tagline_en: "Small and nimble on narrow plantation and forest tracks. Right for two people or a small group.",
         specs: [],
       },
+      {
+        id: "veh-jimny-jangkrik-01",
+        name: "Suzuki Jimny Jangkrik (LJ80)",
+        short_name: "Jimny Jangkrik",
+        plate_number: "",
+        capacity: 4,
+        status: "available",
+        last_km: 34200,
+        next_service_date: addDaysISO(35),
+        image_url: "/media/jimny_jangkrik_official.png",
+        tagline_id: "4x4 klasik open-top dengan ban MT dan winch depan. Andalan untuk jalur lumpur & kebun teh Pangalengan (Waraas / Wanasari).",
+        tagline_en: "Classic open-top 4x4 with mud-terrain tires and front winch. Built for Pangalengan mud & tea-field trails.",
+        specs: [],
+      },
     ],
     packages: [
       {
